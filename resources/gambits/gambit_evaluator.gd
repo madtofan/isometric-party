@@ -110,6 +110,8 @@ func _evaluate_ally_hp_below(
 	for ally: Node3D in _get_allies(unit, context):
 		if not _is_valid_node(ally) or ally == unit:
 			continue
+		if ally.has_method("is_alive") and not bool(ally.call("is_alive")):
+			continue
 		var ratio: float = _hp_ratio(ally)
 		if ratio >= threshold:
 			continue

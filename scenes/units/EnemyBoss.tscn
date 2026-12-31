@@ -1,0 +1,81 @@
+[gd_scene format=3 uid="uid://bwjwdh0ohr10p"]
+
+[ext_resource type="Script" path="res://scripts/units/enemy_boss.gd" id="1_fmlwr"]
+[ext_resource type="Script" path="res://scripts/components/health_component.gd" id="2_dpbh4"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_7qr82"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5y4f2"]
+albedo_color = Color(0.72, 0.1, 0.28, 1)
+roughness = 0.45
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_ucpi7"]
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8qsfn"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.95, 0.22, 0.42, 0.6)
+
+[sub_resource type="TorusMesh" id="TorusMesh_rebqt"]
+inner_radius = 0.68
+outer_radius = 0.9
+ring_segments = 16
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d6nei"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.22, 0.12, 0.3)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_7qpsa"]
+top_radius = 1.0
+bottom_radius = 1.0
+height = 0.04
+rings = 1
+
+[node name="EnemyBoss" type="CharacterBody3D" unique_id=918344097 groups=["bosses", "enemies"]]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 0, 0, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("1_fmlwr")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=342749585]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CapsuleShape3D_7qr82")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="." unique_id=38729204]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+material_override = SubResource("StandardMaterial3D_5y4f2")
+mesh = SubResource("CapsuleMesh_ucpi7")
+
+[node name="BaseRing" type="MeshInstance3D" parent="." unique_id=1149079860]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+material_override = SubResource("StandardMaterial3D_8qsfn")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_rebqt")
+
+[node name="NameLabel" type="Label3D" parent="." unique_id=121158311]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.45, 0)
+pixel_size = 0.0075
+billboard = 1
+modulate = Color(1, 0.45, 0.55, 1)
+text = "DUNGEON BOSS"
+font_size = 48
+outline_size = 8
+
+[node name="HealthComponent" type="Node" parent="." unique_id=1518409410]
+unique_name_in_owner = true
+script = ExtResource("2_dpbh4")
+max_hp = 200
+bar_width = 2.2
+bar_height = 0.2
+bar_offset_y = 4.4
+
+[node name="AoEIndicator" type="MeshInstance3D" parent="." unique_id=99553383]
+unique_name_in_owner = true
+visible = false
+material_override = SubResource("StandardMaterial3D_d6nei")
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_7qpsa")

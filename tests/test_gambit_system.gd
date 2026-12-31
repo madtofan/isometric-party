@@ -23,6 +23,11 @@ func before_each() -> void:
 	for index: int in UNIT_COUNT:
 		_units.append(_main.get_node("Units/Unit%d" % (index + 1)) as Unit)
 	_enemy = _main.get_node_or_null("Enemies/EnemyDummy") as EnemyDummy
+	var extra_enemy: Node = _main.get_node_or_null("Enemies/EnemyDummy2")
+	if extra_enemy != null:
+		extra_enemy.queue_free()
+	if _enemy != null and _enemy.get_health_component() != null:
+		_enemy.get_health_component().configure(10000)
 	await _wait_physics_frames(5)
 
 
@@ -290,6 +295,7 @@ func test_nearest_enemy_condition_prefers_closest_enemy() -> void:
 	var near_dummy: EnemyDummy = ENEMY_DUMMY_SCENE.instantiate() as EnemyDummy
 	add_child_autofree(near_dummy)
 	near_dummy.global_position = Vector3(4.5, 0.0, -4.0)
+	near_dummy.get_health_component().configure(10000)
 	var unit: Unit = _units[3]
 	await _wait_physics_frames(180)
 	assert_eq(

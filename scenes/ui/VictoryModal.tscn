@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://chvvqet1jtg84"]
+
+[ext_resource type="Script" path="res://scripts/ui/victory_modal.gd" id="1_a6ujg"]
+
+[node name="VictoryModal" type="CanvasLayer" unique_id=530183782]
+process_mode = 3
+layer = 20
+script = ExtResource("1_a6ujg")

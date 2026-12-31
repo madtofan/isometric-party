@@ -23,6 +23,11 @@ func before_each() -> void:
 	_units = _main.get_units()
 	_enemy = _main.get_node_or_null("Enemies/EnemyDummy") as EnemyDummy
 	_hud = _main.get_node("PartyHUD") as PartyHUD
+	var extra_enemy: Node = _main.get_node_or_null("Enemies/EnemyDummy2")
+	if extra_enemy != null:
+		extra_enemy.queue_free()
+	if _enemy != null and _enemy.get_health_component() != null:
+		_enemy.get_health_component().configure(10000)
 	await _wait_physics_frames(5)
 
 
@@ -184,6 +189,7 @@ func test_party_engages_enemy_detected_by_another_unit_outside_own_range() -> vo
 	var near_dummy: EnemyDummy = ENEMY_DUMMY_SCENE.instantiate() as EnemyDummy
 	add_child_autofree(near_dummy)
 	near_dummy.global_position = Vector3(12.0, 0.0, 5.0)
+	near_dummy.get_health_component().configure(10000)
 	var waited_frames: int = 0
 	while (
 		_main.get_party_mode() != PartyManager.PartyMode.COMBAT

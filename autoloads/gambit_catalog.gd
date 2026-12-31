@@ -12,6 +12,15 @@ const REQUIRED_CONDITION_FIELDS: Array[String] = [
 const REQUIRED_ACTION_FIELDS: Array[String] = ["id", "label", "allowed_domains"]
 const VALID_DOMAINS: Array[String] = ["ENEMY", "ALLY", "TERRAIN", "SELF"]
 const VALID_RARITIES: Array[String] = ["COMMON", "RARE", "SR"]
+## Friendly design-doc names accepted alongside canonical catalog ids.
+const CONDITION_ALIASES: Dictionary = {
+	"ALLY_HP_BELOW_50": "cond_ally_hp_50",
+	"cond_ally_hp_below_50": "cond_ally_hp_50",
+}
+const ACTION_ALIASES: Dictionary = {
+	"HEAL_TARGET": "act_heal",
+	"heal_target": "act_heal",
+}
 
 var _conditions: Dictionary = {}
 var _condition_ids: Array[String] = []
@@ -25,14 +34,15 @@ func _ready() -> void:
 
 ## Returns true when [param condition_id] exists in the catalog.
 func has_condition(condition_id: String) -> bool:
-	return _conditions.has(condition_id)
+	return _conditions.has(_resolve_condition_id(condition_id))
 
 
 ## Returns a copy of the condition entry for [param condition_id], or {}.
 func get_condition(condition_id: String) -> Dictionary:
-	if not _conditions.has(condition_id):
+	var resolved_id: String = _resolve_condition_id(condition_id)
+	if not _conditions.has(resolved_id):
 		return {}
-	return (_conditions[condition_id] as Dictionary).duplicate(true) as Dictionary
+	return (_conditions[resolved_id] as Dictionary).duplicate(true) as Dictionary
 
 
 ## Returns all condition ids in catalog order.
@@ -44,14 +54,15 @@ func get_condition_ids() -> Array[String]:
 
 ## Returns true when [param action_id] exists in the catalog.
 func has_action(action_id: String) -> bool:
-	return _actions.has(action_id)
+	return _actions.has(_resolve_action_id(action_id))
 
 
 ## Returns a copy of the action entry for [param action_id], or {}.
 func get_action(action_id: String) -> Dictionary:
-	if not _actions.has(action_id):
+	var resolved_id: String = _resolve_action_id(action_id)
+	if not _actions.has(resolved_id):
 		return {}
-	return (_actions[action_id] as Dictionary).duplicate(true) as Dictionary
+	return (_actions[resolved_id] as Dictionary).duplicate(true) as Dictionary
 
 
 ## Returns all action ids in catalog order.
@@ -88,6 +99,18 @@ func get_starter_unlocked_condition_ids() -> Array[String]:
 		if bool(condition.get("starter_unlocked", false)):
 			starter_ids.append(condition_id)
 	return starter_ids
+
+
+func _resolve_condition_id(condition_id: String) -> String:
+	if CONDITION_ALIASES.has(condition_id):
+		return str(CONDITION_ALIASES[condition_id])
+	return condition_id
+
+
+func _resolve_action_id(action_id: String) -> String:
+	if ACTION_ALIASES.has(action_id):
+		return str(ACTION_ALIASES[action_id])
+	return action_id
 
 
 func _load_catalog() -> void:

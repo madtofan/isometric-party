@@ -22,6 +22,7 @@ func before_each() -> void:
 	_units = _main.get_units()
 	_enemy = _main.get_node_or_null("Enemies/EnemyDummy") as EnemyDummy
 	_hud = _main.get_node("PartyHUD") as PartyHUD
+	_keep_single_training_dummy()
 	await _wait_physics_frames(3)
 
 
@@ -307,6 +308,14 @@ func test_active_unit_finished_manual_move_ignores_shared_enemy_outside_own_dete
 		if _units[index].get_gambit_target() == _enemy:
 			ally_engaged = true
 	assert_true(ally_engaged, "unselected allies keep using the shared threat list")
+
+
+func _keep_single_training_dummy() -> void:
+	var extra_enemy: Node = _main.get_node_or_null("Enemies/EnemyDummy2")
+	if extra_enemy != null:
+		extra_enemy.queue_free()
+	if _enemy != null and _enemy.get_health_component() != null:
+		_enemy.get_health_component().configure(10000)
 
 
 func _wait_for_manual_arrival(unit: Unit, max_frames: int) -> bool:

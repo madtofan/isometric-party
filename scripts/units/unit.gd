@@ -10,6 +10,7 @@ extends CharacterBody3D
 ## the Gambit runner until the unit arrives.
 
 signal combat_gambit_activated(target: Node3D)
+signal died
 
 const MIN_MOVE_DISTANCE_SQUARED: float = 0.0001
 const MIN_GAMBIT_TICK_INTERVAL: float = 0.01
@@ -34,6 +35,8 @@ const FOLLOW_DISTANCE_KEY: String = "party.follow_distance"
 const FORMATION_SPACING_KEY: String = "party.formation_spacing"
 const LEASH_RANGE_KEY: String = "party.leash_range"
 const SHOW_DETECTION_RINGS_KEY: String = "debug.show_detection_rings"
+const ATTACK_COOLDOWN_KEY: String = "combat.attack_cooldown"
+const HEAL_AMOUNT_KEY: String = "combat.heal_amount"
 
 ## Color applied to the body capsule material at runtime.
 @export var body_color: Color = Color(0.24, 0.55, 0.95)
@@ -65,13 +68,18 @@ var _formation_move_active: bool = false
 var _facing_direction: Vector3 = DEFAULT_FACING_DIRECTION
 var _unit_id: String = ""
 var _display_name: String = ""
-var _max_hp: int = 0
-var _current_hp: int = 0
 var _attack_power: int = 0
+var _attack_cooldown: float = 0.0
+var _attack_cooldown_remaining: float = 0.0
+var _heal_amount: int = 0
+var _is_dead: bool = false
 var _gambit_evaluator: GambitEvaluator = GambitEvaluator.new()
 var _attack_pulse_count: int = 0
+var _heal_pulse_count: int = 0
 var _attack_tween: Tween = null
 var _detection_sphere: SphereShape3D = null
+
+@onready var _health_component: HealthComponent = %HealthComponent
 
 @onready var _body_mesh: MeshInstance3D = %BodyMesh
 @onready var _selection_ring: MeshInstance3D = %SelectionRing
@@ -92,7 +100,11 @@ func _ready() -> void:
 	_formation_spacing = TuningRegistry.get_float(FORMATION_SPACING_KEY)
 	_leash_range = TuningRegistry.get_float(LEASH_RANGE_KEY)
 	_show_detection_rings = TuningRegistry.get_bool(SHOW_DETECTION_RINGS_KEY)
+	_attack_cooldown = TuningRegistry.get_float(ATTACK_COOLDOWN_KEY)
+	_heal_amount = TuningRegistry.get_int(HEAL_AMOUNT_KEY)
 	TuningRegistry.value_changed.connect(_on_tuning_value_changed)
+	if _health_component != null:
+		_health_component.died.connect(_on_health_died)
 	_apply_body_color()
 	_prepare_detection_sphere()
 	_apply_detection_ring()
@@ -102,7 +114,12 @@ func _ready() -> void:
 	_selection_ring.visible = _selected
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if _attack_cooldown_remaining > 0.0:
+		_attack_cooldown_remaining = maxf(0.0, _attack_cooldown_remaining - delta)
+	if _is_dead or not is_alive():
+		velocity = Vector3.ZERO
+		return
 	if _has_direct_input:
 		velocity = _direct_direction * _move_speed
 		if velocity.length_squared() > 0.0:
@@ -116,6 +133,10 @@ func _physics_process(_delta: float) -> void:
 	if not _has_move_target:
 		velocity = Vector3.ZERO
 		return
+	_process_navigation_movement()
+
+
+func _process_navigation_movement() -> void:
 	if _gambit_move_active and _should_stop_gambit_chase():
 		_stop_gambit_movement()
 		return
@@ -147,10 +168,12 @@ func apply_loadout(loadout: UnitLoadout) -> void:
 		return
 	_unit_id = loadout.unit_id
 	_display_name = loadout.display_name
-	_max_hp = loadout.max_hp
-	_current_hp = loadout.max_hp
 	_attack_power = loadout.attack_power
 	gambit_profile = loadout.gambit_profile
+	if _health_component == null:
+		_health_component = get_node_or_null("%HealthComponent") as HealthComponent
+	if _health_component != null:
+		_health_component.configure(loadout.max_hp)
 
 
 ## Returns the stable loadout identifier applied to this unit.
@@ -163,26 +186,36 @@ func get_display_name() -> String:
 	return _display_name
 
 
+## Returns the shared HealthComponent attached to this unit.
+func get_health_component() -> HealthComponent:
+	return _health_component
+
+
 ## Returns the maximum HP applied to this unit.
 func get_max_hp() -> int:
-	return _max_hp
+	if _health_component == null:
+		return 0
+	return _health_component.max_hp
 
 
 ## Returns the current HP used by ally condition evaluators.
 func get_current_hp() -> int:
-	return _current_hp
+	if _health_component == null:
+		return 0
+	return _health_component.current_hp
 
 
 ## Updates the current HP for condition evaluation and combat state.
 func set_current_hp(value: int) -> void:
-	_current_hp = clampi(value, 0, maxi(_max_hp, 0))
+	if _health_component != null:
+		_health_component.set_current_hp(value)
 
 
 ## Returns the current HP as a fraction of maximum HP in the range 0..1.
 func get_hp_ratio() -> float:
-	if _max_hp <= 0:
+	if _health_component == null:
 		return 0.0
-	return clampf(float(_current_hp) / float(_max_hp), 0.0, 1.0)
+	return _health_component.get_hp_ratio()
 
 
 ## Returns the attack power applied to this unit.
@@ -190,13 +223,46 @@ func get_attack_power() -> int:
 	return _attack_power
 
 
+## Returns true while this unit has HP remaining.
+func is_alive() -> bool:
+	if _is_dead:
+		return false
+	if _health_component == null:
+		return true
+	return _health_component.is_alive()
+
+
+## Applies [param amount] damage to this unit and returns HP removed.
+func take_damage(amount: int) -> int:
+	if _is_dead or _health_component == null:
+		return 0
+	return _health_component.take_damage(amount)
+
+
+## Restores up to [param amount] HP and returns HP restored.
+func heal(amount: int) -> int:
+	if _is_dead or _health_component == null:
+		return 0
+	return _health_component.heal(amount)
+
+
+## Returns the current attack cooldown duration in seconds.
+func get_attack_cooldown() -> float:
+	return _attack_cooldown
+
+
+## Returns how many heal pulses this unit has performed.
+func get_heal_pulse_count() -> int:
+	return _heal_pulse_count
+
+
 ## Shows or hides the ground ring that marks this unit as the active party member.
 func set_selected(selected: bool) -> void:
-	_selected = selected
+	_selected = selected and not _is_dead
 	if _selection_ring != null:
-		_selection_ring.visible = selected
+		_selection_ring.visible = _selected
 	_apply_leash_ring()
-	if selected:
+	if _selected:
 		_clear_formation_following()
 
 
@@ -407,7 +473,7 @@ func _on_gambit_timer_timeout() -> void:
 
 
 func _evaluate_gambits() -> void:
-	if _party_mode != PARTY_MODE_COMBAT:
+	if _party_mode != PARTY_MODE_COMBAT or _is_dead or not is_alive():
 		return
 	if _formation_active or is_manual_override_active():
 		return
@@ -439,7 +505,12 @@ func _execute_gambit_action(rule: GambitRule, target: GambitTarget) -> void:
 				_hold_position()
 				return
 			_run_engage_and_attack(target.target_node)
-		"act_hold", "act_heal", "act_evade":
+		"act_heal", "HEAL_TARGET", "heal_target":
+			if target == null or target.target_node == null:
+				_hold_position()
+				return
+			_run_heal_target(target.target_node)
+		"act_hold", "act_evade":
 			_hold_position()
 		_:
 			_hold_position()
@@ -456,6 +527,24 @@ func _run_engage_and_attack(target: Node3D) -> void:
 		if _gambit_move_active:
 			_stop_gambit_movement()
 		_perform_attack_pulse(target)
+		return
+	if not _gambit_move_active or target_changed:
+		_start_gambit_move(target.global_position)
+
+
+func _run_heal_target(target: Node3D) -> void:
+	if target == null or not is_instance_valid(target):
+		_hold_position()
+		return
+	if target.has_method("is_alive") and not bool(target.call("is_alive")):
+		_hold_position()
+		return
+	var target_changed: bool = _gambit_target != target
+	_gambit_target = target
+	if _flat_distance_to(target.global_position) <= _attack_range:
+		if _gambit_move_active:
+			_stop_gambit_movement()
+		_perform_heal_pulse(target)
 		return
 	if not _gambit_move_active or target_changed:
 		_start_gambit_move(target.global_position)
@@ -618,9 +707,32 @@ func _should_stop_gambit_chase() -> bool:
 
 
 func _perform_attack_pulse(target: Node3D) -> void:
+	if _attack_cooldown_remaining > 0.0:
+		return
+	if not _is_living_enemy(target):
+		_hold_position()
+		return
 	_attack_pulse_count += 1
+	_attack_cooldown_remaining = _attack_cooldown
 	_play_attack_pulse()
+	if target.has_method("take_damage"):
+		target.call("take_damage", _attack_power)
 	print("%s: Gambit ENGAGE_AND_ATTACK -> attacking %s" % [name, target.name])
+
+
+func _perform_heal_pulse(target: Node3D) -> void:
+	if _attack_cooldown_remaining > 0.0:
+		return
+	if target.has_method("is_alive") and not bool(target.call("is_alive")):
+		return
+	if target.has_method("get_hp_ratio") and float(target.call("get_hp_ratio")) >= 1.0:
+		return
+	_attack_cooldown_remaining = _attack_cooldown
+	_heal_pulse_count += 1
+	_play_attack_pulse()
+	if target.has_method("heal"):
+		target.call("heal", _heal_amount)
+	print("%s: Gambit HEAL_TARGET -> healing %s" % [name, target.name])
 
 
 func _play_attack_pulse() -> void:
@@ -688,19 +800,24 @@ func _on_tuning_value_changed(key: String, _new_value: Variant) -> void:
 			_show_detection_rings = TuningRegistry.get_bool(SHOW_DETECTION_RINGS_KEY)
 			_apply_detection_ring()
 			_apply_leash_ring()
+		ATTACK_COOLDOWN_KEY:
+			_attack_cooldown = TuningRegistry.get_float(ATTACK_COOLDOWN_KEY)
+			_attack_cooldown_remaining = minf(_attack_cooldown_remaining, _attack_cooldown)
+		HEAL_AMOUNT_KEY:
+			_heal_amount = TuningRegistry.get_int(HEAL_AMOUNT_KEY)
 
 
 func _apply_detection_ring() -> void:
 	if _detection_ring == null:
 		return
-	_detection_ring.visible = _show_detection_rings
+	_detection_ring.visible = _show_detection_rings and not _is_dead
 	_detection_ring.scale = Vector3(_detection_range, 1.0, _detection_range)
 
 
 func _apply_leash_ring() -> void:
 	if _leash_ring == null:
 		return
-	_leash_ring.visible = _show_detection_rings and _selected
+	_leash_ring.visible = _show_detection_rings and _selected and not _is_dead
 	_leash_ring.scale = Vector3(_leash_range, 1.0, _leash_range)
 
 
@@ -739,3 +856,31 @@ func _apply_body_color() -> void:
 		material = StandardMaterial3D.new()
 	material.albedo_color = body_color
 	_body_mesh.material_override = material
+
+
+func _on_health_died() -> void:
+	if _is_dead:
+		return
+	_is_dead = true
+	_release_gambit_control()
+	_has_move_target = false
+	_has_direct_input = false
+	_manual_override = false
+	_formation_active = false
+	_formation_move_active = false
+	velocity = Vector3.ZERO
+	_selected = false
+	if _selection_ring != null:
+		_selection_ring.visible = false
+	if _detection_ring != null:
+		_detection_ring.visible = false
+	if _leash_ring != null:
+		_leash_ring.visible = false
+	if _body_mesh != null:
+		_body_mesh.visible = false
+	if _health_component != null:
+		var bar: Node3D = _health_component.get_hp_bar()
+		if bar != null:
+			bar.visible = false
+	collision_layer = 0
+	died.emit()

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bnbnebumy0402"]
 
 [ext_resource type="Script" uid="uid://b4atw5iiuahc3" path="res://scripts/units/enemy_dummy.gd" id="1_jw50h"]
+[ext_resource type="Script" path="res://scripts/components/health_component.gd" id="2_oqr5o"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_oqr5o"]
 radius = 0.45
@@ -55,3 +56,10 @@ modulate = Color(1, 0.42, 0.36, 1)
 text = "ENEMY DUMMY"
 font_size = 48
 outline_size = 8
+
+[node name="HealthComponent" type="Node" parent="." unique_id=1626331699]
+unique_name_in_owner = true
+script = ExtResource("2_oqr5o")
+max_hp = 50
+bar_width = 1.3
+bar_offset_y = 2.45

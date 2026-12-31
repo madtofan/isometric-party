@@ -36,6 +36,9 @@ var _rows: Array[GambitRuleRow] = []
 @onready var _debug_unlock_all_button: Button = %DebugUnlockAllButton
 @onready var _status_label: Label = %StatusLabel
 @onready var _enter_dungeon_button: Button = %EnterDungeonButton
+@onready var _upgrade_attack_button: Button = %UpgradeAttackButton
+@onready var _upgrade_hp_button: Button = %UpgradeHpButton
+@onready var _upgrade_gear_label: Label = %UpgradeGearLabel
 
 
 func _ready() -> void:
@@ -46,6 +49,8 @@ func _ready() -> void:
 		GameSession.progress_changed.connect(_on_progress_changed)
 	if not GameSession.loadout_changed.is_connected(_on_loadout_changed):
 		GameSession.loadout_changed.connect(_on_loadout_changed)
+	if not GameSession.gear_changed.is_connected(_on_gear_changed):
+		GameSession.gear_changed.connect(_on_gear_changed)
 	_refresh_progress_labels()
 	_refresh_tab_labels()
 	select_character(0)
@@ -114,6 +119,31 @@ func get_shards_label() -> Label:
 	return _shards_label
 
 
+## Returns the button that spends shards on Attack Power.
+func get_upgrade_attack_button() -> Button:
+	return _upgrade_attack_button
+
+
+## Returns the button that spends shards on Max HP.
+func get_upgrade_hp_button() -> Button:
+	return _upgrade_hp_button
+
+
+## Returns the label listing gear equipped on the selected character.
+func get_upgrade_gear_label() -> Label:
+	return _upgrade_gear_label
+
+
+## Alias for [method get_upgrade_attack_button].
+func get_attack_upgrade_button() -> Button:
+	return _upgrade_attack_button
+
+
+## Alias for [method get_upgrade_hp_button].
+func get_hp_upgrade_button() -> Button:
+	return _upgrade_hp_button
+
+
 func _collect_character_buttons() -> void:
 	_character_buttons.clear()
 	for child: Node in _character_tabs.get_children():
@@ -134,6 +164,10 @@ func _connect_static_buttons() -> void:
 	_debug_unlock_all_button.pressed.connect(_on_debug_unlock_all_pressed)
 	_enter_dungeon_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	_enter_dungeon_button.pressed.connect(_on_enter_dungeon_pressed)
+	_upgrade_attack_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_upgrade_attack_button.pressed.connect(_on_upgrade_attack_pressed)
+	_upgrade_hp_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_upgrade_hp_button.pressed.connect(_on_upgrade_hp_pressed)
 
 
 func _apply_theme() -> void:
@@ -149,6 +183,11 @@ func _apply_theme() -> void:
 	_style_action_button(_debug_unlock_all_button, ADD_BG_COLOR, PANEL_BORDER_COLOR)
 	_style_action_button(_enter_dungeon_button, ENTER_BG_COLOR, ENTER_BORDER_COLOR)
 	_enter_dungeon_button.add_theme_font_size_override("font_size", 20)
+	_style_action_button(_upgrade_attack_button, ADD_BG_COLOR, ACCENT_COLOR)
+	_style_action_button(_upgrade_hp_button, ADD_BG_COLOR, ACCENT_COLOR)
+	_upgrade_attack_button.add_theme_font_size_override("font_size", 15)
+	_upgrade_hp_button.add_theme_font_size_override("font_size", 15)
+	_upgrade_gear_label.add_theme_color_override("font_color", MUTED_TEXT_COLOR)
 
 
 func _make_panel_style() -> StyleBoxFlat:
@@ -209,6 +248,7 @@ func _make_button_style(bg_color: Color, border_color: Color, border_width: int)
 func _refresh_progress_labels() -> void:
 	_gold_label.text = "Gold: %d" % GameSession.get_gold()
 	_shards_label.text = "Shards: %d" % GameSession.get_upgrade_shards()
+	_refresh_upgrade_controls()
 
 
 func _refresh_tab_labels() -> void:
@@ -270,6 +310,43 @@ func _refresh_character_card() -> void:
 	_character_stats_label.text = "HP  %d\nATK  %d\nRules  %d" % [
 		loadout.max_hp, loadout.attack_power, rule_count
 	]
+	_refresh_upgrade_controls()
+
+
+func _refresh_upgrade_controls() -> void:
+	if _upgrade_attack_button == null or _upgrade_hp_button == null:
+		return
+	var loadout: UnitLoadout = GameSession.get_loadout(_selected_index)
+	var attack_cost: int = GameSession.get_upgrade_cost("attack_power")
+	var attack_amount: int = GameSession.get_upgrade_amount("attack_power")
+	var hp_cost: int = GameSession.get_upgrade_cost("max_hp")
+	var hp_amount: int = GameSession.get_upgrade_amount("max_hp")
+	var shards: int = GameSession.get_upgrade_shards()
+	_upgrade_attack_button.text = "Upgrade ATK  +%d  (%d shards)" % [
+		attack_amount, attack_cost
+	]
+	_upgrade_hp_button.text = "Upgrade HP  +%d  (%d shards)" % [hp_amount, hp_cost]
+	_upgrade_attack_button.disabled = loadout == null or shards < attack_cost
+	_upgrade_hp_button.disabled = loadout == null or shards < hp_cost
+	if _upgrade_gear_label != null:
+		_upgrade_gear_label.text = _format_gear_summary()
+
+
+func _format_gear_summary() -> String:
+	var items: Array[String] = []
+	for gear: Dictionary in GameSession.get_gear_inventory():
+		if int(gear.get("unit_index", -1)) != _selected_index:
+			continue
+		var stat: String = str(gear.get("stat", "attack_power"))
+		var stat_label: String = "Max HP" if stat == "max_hp" else "ATK"
+		items.append("%s (+%d %s)" % [
+			str(gear.get("name", "Gear")),
+			int(gear.get("bonus", 0)),
+			stat_label,
+		])
+	if items.is_empty():
+		return "Gear: none yet"
+	return "Gear: %s" % ", ".join(items)
 
 
 func _rebuild_rule_rows() -> void:
@@ -336,6 +413,10 @@ func _on_loadout_changed(index: int) -> void:
 		_refresh_character_card()
 
 
+func _on_gear_changed() -> void:
+	_refresh_upgrade_controls()
+
+
 func _on_rule_enabled_toggled(_index: int, enabled: bool) -> void:
 	var state: String = "enabled" if enabled else "disabled"
 	_notify_edit("Rule %s." % state)
@@ -387,6 +468,22 @@ func _on_debug_unlock_all_pressed() -> void:
 	GameSession.unlock_all_conditions()
 	_rebuild_rule_rows()
 	_set_status("Debug: all conditions unlocked.")
+
+
+func _on_upgrade_attack_pressed() -> void:
+	if GameSession.upgrade_loadout_stat(_selected_index, "attack_power"):
+		_set_status("%s Attack Power upgraded." % _current_name())
+	else:
+		_set_status("Not enough shards for an Attack Power upgrade.")
+	_refresh_upgrade_controls()
+
+
+func _on_upgrade_hp_pressed() -> void:
+	if GameSession.upgrade_loadout_stat(_selected_index, "max_hp"):
+		_set_status("%s Max HP upgraded." % _current_name())
+	else:
+		_set_status("Not enough shards for a Max HP upgrade.")
+	_refresh_upgrade_controls()
 
 
 func _on_enter_dungeon_pressed() -> void:

@@ -1,10 +1,14 @@
-[gd_scene format=3 uid="uid://b47e47g8hhdml"]
+[gd_scene format=3 uid="uid://cnm1v5v5h10iy"]
 
 [ext_resource type="Script" uid="uid://cchj4aymbaw1k" path="res://scripts/party_manager.gd" id="1_elqb8"]
+[ext_resource type="PackedScene" uid="uid://dhv4lthu53gxd" path="res://scenes/dungeon/Wall.tscn" id="2_c01mt"]
+[ext_resource type="NavigationMesh" path="res://scenes/dungeon/dungeon_navmesh.tres" id="2_q8u5g"]
 [ext_resource type="PackedScene" uid="uid://cnhf28khiaxpk" path="res://scenes/units/Unit.tscn" id="2_rvslj"]
 [ext_resource type="PackedScene" uid="uid://evle2pj586ku" path="res://scenes/ui/TuningDashboard.tscn" id="3_0bbpv"]
 [ext_resource type="PackedScene" uid="uid://ckyakx2qbmf3k" path="res://scenes/ui/PartyHUD.tscn" id="4_rarhs"]
 [ext_resource type="PackedScene" uid="uid://bnbnebumy0402" path="res://scenes/units/EnemyDummy.tscn" id="5_vcsgt"]
+[ext_resource type="PackedScene" uid="uid://bwjwdh0ohr10p" path="res://scenes/units/EnemyBoss.tscn" id="7_jlsqs"]
+[ext_resource type="PackedScene" uid="uid://chvvqet1jtg84" path="res://scenes/ui/VictoryModal.tscn" id="8_q8u5g"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rvslj"]
 sky_top_color = Color(0.2, 0.3, 0.44, 1)
@@ -21,13 +25,6 @@ sky = SubResource("Sky_0bbpv")
 ambient_light_source = 2
 ambient_light_color = Color(0.72, 0.78, 0.9, 1)
 ambient_light_energy = 0.75
-
-[sub_resource type="NavigationMesh" id="NavigationMesh_vcsgt"]
-vertices = PackedVector3Array(-14.5, 0.5, -7.75, -11, 0.5, -7.75, -11, 0.5, -9.75, -8.75, 0.5, -10, -8.75, 0.5, -14.5, -14.5, 0.5, -14.5, -6.75, 0.5, -6.75, -2, 0.5, -6.5, -1.75, 0.5, -7.5, -6.75, 0.5, -9.75, 0.25, 0.5, -7.5, 0.25, 0.5, -14.5, 9.75, 0.5, 0.25, 10, 0.5, 2, 14.5, 0.5, 2, 2.25, 0.5, -4.75, 1.75, 0.5, -4.25, 6.25, 0.5, 0.5, 2.25, 0.5, -7.25, 14.5, 0.5, -14.5, -10, 2, -9, -10, 2, -7, -8, 2, -7, -8, 2, -9, -11, 0.5, -6, -14.5, 0.5, 5, -10.75, 0.5, 5, -10.75, 0.5, 3.5, -9.25, 0.5, 3.25, -9.25, 0.5, -5.75, -2, 0.5, -4.5, -7.25, 0.5, -5.75, -7.25, 0.5, 3.25, -1.5, 0.5, -4.25, -7, 0.5, 3.75, -1, 2, -6.5, -1, 2, -5.5, 1, 2, -5.5, 1, 2, -6.5, -7, 0.5, 4.25, 6.25, 0.5, 3.75, 6.75, 0.5, 4, 7.25, 2, 1.25, 7.25, 2, 2.75, 8.75, 2, 2.75, 8.75, 2, 1.25, 10, 0.5, 3.5, 8.5, 0.5, 4, 8.5, 0.5, 14.5, 14.5, 0.5, 14.5, -7, 0.5, 6.5, -7.75, 0.5, 7, -7.75, 0.5, 14.5, -9.75, 2, 4.25, -9.75, 2, 5.75, -8.25, 2, 5.75, -8.25, 2, 4.25, -10.5, 0.5, 7, -14.5, 0.5, 14.5)
-polygons = [PackedInt32Array(2, 1, 0), PackedInt32Array(4, 3, 2), PackedInt32Array(0, 5, 2), PackedInt32Array(2, 5, 4), PackedInt32Array(7, 6, 8), PackedInt32Array(8, 6, 9), PackedInt32Array(9, 3, 4), PackedInt32Array(8, 9, 10), PackedInt32Array(10, 9, 11), PackedInt32Array(11, 9, 4), PackedInt32Array(14, 13, 12), PackedInt32Array(17, 16, 15), PackedInt32Array(18, 10, 11), PackedInt32Array(15, 18, 17), PackedInt32Array(17, 18, 12), PackedInt32Array(12, 18, 14), PackedInt32Array(14, 18, 11), PackedInt32Array(14, 11, 19), PackedInt32Array(23, 22, 20), PackedInt32Array(20, 22, 21), PackedInt32Array(0, 1, 24), PackedInt32Array(26, 25, 27), PackedInt32Array(27, 25, 24), PackedInt32Array(24, 25, 0), PackedInt32Array(28, 27, 29), PackedInt32Array(29, 27, 24), PackedInt32Array(6, 7, 31), PackedInt32Array(31, 7, 30), PackedInt32Array(32, 28, 29), PackedInt32Array(30, 33, 31), PackedInt32Array(31, 33, 29), PackedInt32Array(29, 33, 32), PackedInt32Array(32, 33, 34), PackedInt32Array(38, 37, 35), PackedInt32Array(35, 37, 36), PackedInt32Array(16, 17, 33), PackedInt32Array(33, 17, 40), PackedInt32Array(33, 40, 34), PackedInt32Array(34, 40, 39), PackedInt32Array(40, 41, 39), PackedInt32Array(45, 44, 42), PackedInt32Array(42, 44, 43), PackedInt32Array(46, 13, 14), PackedInt32Array(48, 47, 46), PackedInt32Array(48, 46, 49), PackedInt32Array(49, 46, 14), PackedInt32Array(51, 50, 52), PackedInt32Array(52, 50, 41), PackedInt32Array(52, 41, 47), PackedInt32Array(52, 47, 48), PackedInt32Array(41, 50, 39), PackedInt32Array(56, 55, 53), PackedInt32Array(53, 55, 54), PackedInt32Array(25, 26, 57), PackedInt32Array(57, 51, 52), PackedInt32Array(25, 57, 58), PackedInt32Array(58, 57, 52)]
-geometry_parsed_geometry_type = 1
-geometry_collision_mask = 1
-agent_height = 2.0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c01mt"]
 albedo_color = Color(0.34, 0.43, 0.36, 1)
@@ -79,6 +76,26 @@ size = Vector3(2.5, 1.5, 2.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_cvmbd"]
 size = Vector3(2.5, 1.5, 2.5)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nxtc6"]
+albedo_color = Color(0.28, 0.34, 0.32, 1)
+roughness = 0.95
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_jlsqs"]
+size = Vector2(5, 6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_q8u5g"]
+size = Vector3(5, 1, 6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lhr70"]
+albedo_color = Color(0.25, 0.22, 0.28, 1)
+roughness = 0.95
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_wp0k4"]
+size = Vector2(30, 30)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bjd11"]
+size = Vector3(30, 1, 30)
+
 [node name="Main" type="Node3D" unique_id=975863278]
 script = ExtResource("1_elqb8")
 
@@ -99,7 +116,7 @@ current = true
 size = 28.0
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=1625384695]
-navigation_mesh = SubResource("NavigationMesh_vcsgt")
+navigation_mesh = ExtResource("2_q8u5g")
 
 [node name="Ground" type="StaticBody3D" parent="NavigationRegion3D" unique_id=1527298725]
 collision_mask = 0
@@ -156,6 +173,70 @@ mesh = SubResource("BoxMesh_3p2gp")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Obstacle4" unique_id=1746289271]
 shape = SubResource("BoxShape3D_cvmbd")
 
+[node name="DungeonRooms" type="Node3D" parent="NavigationRegion3D" unique_id=575948436]
+
+[node name="Corridor" type="StaticBody3D" parent="NavigationRegion3D/DungeonRooms" unique_id=511937031]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, -18)
+collision_mask = 0
+
+[node name="FloorMesh" type="MeshInstance3D" parent="NavigationRegion3D/DungeonRooms/Corridor" unique_id=1227351366]
+material_override = SubResource("StandardMaterial3D_nxtc6")
+mesh = SubResource("PlaneMesh_jlsqs")
+
+[node name="FloorCollision" type="CollisionShape3D" parent="NavigationRegion3D/DungeonRooms/Corridor" unique_id=2004368141]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("BoxShape3D_q8u5g")
+
+[node name="Room2" type="StaticBody3D" parent="NavigationRegion3D/DungeonRooms" unique_id=811305128]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -36)
+collision_mask = 0
+
+[node name="FloorMesh" type="MeshInstance3D" parent="NavigationRegion3D/DungeonRooms/Room2" unique_id=229393393]
+material_override = SubResource("StandardMaterial3D_lhr70")
+mesh = SubResource("PlaneMesh_wp0k4")
+
+[node name="FloorCollision" type="CollisionShape3D" parent="NavigationRegion3D/DungeonRooms/Room2" unique_id=454113422]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("BoxShape3D_bjd11")
+
+[node name="Walls" type="Node3D" parent="NavigationRegion3D" unique_id=920987439]
+
+[node name="R1North" parent="NavigationRegion3D/Walls" unique_id=1210077307 instance=ExtResource("2_c01mt")]
+transform = Transform3D(31, 0, 0, 0, 3, 0, 0, 0, 0.5, 0, 1.5, 15.25)
+
+[node name="R1West" parent="NavigationRegion3D/Walls" unique_id=1450863893 instance=ExtResource("2_c01mt")]
+transform = Transform3D(0.5, 0, 0, 0, 3, 0, 0, 0, 31, -15.25, 1.5, 0)
+
+[node name="R1East" parent="NavigationRegion3D/Walls" unique_id=1274614417 instance=ExtResource("2_c01mt")]
+transform = Transform3D(0.5, 0, 0, 0, 3, 0, 0, 0, 31, 15.25, 1.5, 0)
+
+[node name="R1SouthLeft" parent="NavigationRegion3D/Walls" unique_id=1874905153 instance=ExtResource("2_c01mt")]
+transform = Transform3D(19.5, 0, 0, 0, 3, 0, 0, 0, 0.5, -5.75, 1.5, -15.25)
+
+[node name="R1SouthRight" parent="NavigationRegion3D/Walls" unique_id=861158464 instance=ExtResource("2_c01mt")]
+transform = Transform3D(6.5, 0, 0, 0, 3, 0, 0, 0, 0.5, 12.25, 1.5, -15.25)
+
+[node name="CorridorWest" parent="NavigationRegion3D/Walls" unique_id=859808975 instance=ExtResource("2_c01mt")]
+transform = Transform3D(0.5, 0, 0, 0, 3, 0, 0, 0, 6.5, 3.75, 1.5, -18)
+
+[node name="CorridorEast" parent="NavigationRegion3D/Walls" unique_id=1580262282 instance=ExtResource("2_c01mt")]
+transform = Transform3D(0.5, 0, 0, 0, 3, 0, 0, 0, 6.5, 9.25, 1.5, -18)
+
+[node name="R2NorthLeft" parent="NavigationRegion3D/Walls" unique_id=2053269961 instance=ExtResource("2_c01mt")]
+transform = Transform3D(19.5, 0, 0, 0, 3, 0, 0, 0, 0.5, -5.75, 1.5, -20.75)
+
+[node name="R2NorthRight" parent="NavigationRegion3D/Walls" unique_id=549235931 instance=ExtResource("2_c01mt")]
+transform = Transform3D(6.5, 0, 0, 0, 3, 0, 0, 0, 0.5, 12.25, 1.5, -20.75)
+
+[node name="R2South" parent="NavigationRegion3D/Walls" unique_id=744356769 instance=ExtResource("2_c01mt")]
+transform = Transform3D(31, 0, 0, 0, 3, 0, 0, 0, 0.5, 0, 1.5, -51.25)
+
+[node name="R2West" parent="NavigationRegion3D/Walls" unique_id=609195674 instance=ExtResource("2_c01mt")]
+transform = Transform3D(0.5, 0, 0, 0, 3, 0, 0, 0, 31, -15.25, 1.5, -36)
+
+[node name="R2East" parent="NavigationRegion3D/Walls" unique_id=2142205798 instance=ExtResource("2_c01mt")]
+transform = Transform3D(0.5, 0, 0, 0, 3, 0, 0, 0, 31, 15.25, 1.5, -36)
+
 [node name="Units" type="Node3D" parent="." unique_id=895255667]
 unique_name_in_owner = true
 
@@ -182,3 +263,33 @@ body_color = Color(0.66, 0.42, 0.92, 1)
 
 [node name="EnemyDummy" parent="Enemies" unique_id=1218932314 instance=ExtResource("5_vcsgt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -14)
+
+[node name="EnemyDummy2" parent="Enemies" unique_id=1800196795 instance=ExtResource("5_vcsgt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -13)
+
+[node name="EnemyBoss" parent="Enemies" unique_id=918344097 instance=ExtResource("7_jlsqs")]
+unique_name_in_owner = true
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 0, 0, -41)
+
+[node name="VictoryModal" parent="." unique_id=530183782 instance=ExtResource("8_q8u5g")]
+unique_name_in_owner = true
+
+[node name="DungeonMarkers" type="Node3D" parent="." unique_id=1754054514]
+
+[node name="Room1Label" type="Label3D" parent="DungeonMarkers" unique_id=2007448739]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, -10.5)
+pixel_size = 0.012
+billboard = 1
+modulate = Color(0.85, 0.9, 1, 1)
+text = "ROOM 1"
+font_size = 48
+outline_size = 8
+
+[node name="Room2Label" type="Label3D" parent="DungeonMarkers" unique_id=1782137763]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, -27)
+pixel_size = 0.012
+billboard = 1
+modulate = Color(1, 0.55, 0.6, 1)
+text = "ROOM 2 - BOSS LAIR"
+font_size = 48
+outline_size = 8

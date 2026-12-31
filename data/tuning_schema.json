@@ -89,6 +89,156 @@
 		"step": 0.5,
 		"unit": "s"
 	},
+	"combat.attack_cooldown": {
+		"label": "Attack Cooldown",
+		"category": "Combat",
+		"type": "float",
+		"default": 1.2,
+		"min": 0.3,
+		"max": 5.0,
+		"step": 0.1,
+		"unit": "s"
+	},
+	"combat.enemy_hp": {
+		"label": "Enemy HP",
+		"category": "Combat",
+		"type": "int",
+		"default": 50,
+		"min": 10,
+		"max": 300,
+		"step": 10,
+		"unit": "hp"
+	},
+	"combat.boss_hp": {
+		"label": "Boss HP",
+		"category": "Combat",
+		"type": "int",
+		"default": 200,
+		"min": 50,
+		"max": 1000,
+		"step": 25,
+		"unit": "hp"
+	},
+	"combat.heal_amount": {
+		"label": "Heal Amount",
+		"category": "Combat",
+		"type": "int",
+		"default": 30,
+		"min": 5,
+		"max": 150,
+		"step": 5,
+		"unit": "hp"
+	},
+	"combat.boss_aoe_damage": {
+		"label": "Boss AoE Damage",
+		"category": "Combat",
+		"type": "int",
+		"default": 22,
+		"min": 1,
+		"max": 100,
+		"step": 1,
+		"unit": "hp"
+	},
+	"combat.boss_aoe_radius": {
+		"label": "Boss AoE Radius",
+		"category": "Combat",
+		"type": "float",
+		"default": 4.0,
+		"min": 1.0,
+		"max": 12.0,
+		"step": 0.25,
+		"unit": "m"
+	},
+	"combat.boss_aoe_telegraph": {
+		"label": "Boss AoE Telegraph",
+		"category": "Combat",
+		"type": "float",
+		"default": 1.8,
+		"min": 0.5,
+		"max": 5.0,
+		"step": 0.1,
+		"unit": "s"
+	},
+	"combat.boss_aoe_cooldown": {
+		"label": "Boss AoE Cooldown",
+		"category": "Combat",
+		"type": "float",
+		"default": 5.5,
+		"min": 1.5,
+		"max": 15.0,
+		"step": 0.5,
+		"unit": "s"
+	},
+	"loot.boss_shard_reward": {
+		"label": "Boss Shard Reward",
+		"category": "Loot",
+		"type": "int",
+		"default": 12,
+		"min": 1,
+		"max": 100,
+		"step": 1,
+		"unit": "shards"
+	},
+	"loot.gear_bonus_min": {
+		"label": "Gear Bonus Min",
+		"category": "Loot",
+		"type": "int",
+		"default": 4,
+		"min": 1,
+		"max": 20,
+		"step": 1,
+		"unit": ""
+	},
+	"loot.gear_bonus_max": {
+		"label": "Gear Bonus Max",
+		"category": "Loot",
+		"type": "int",
+		"default": 8,
+		"min": 2,
+		"max": 30,
+		"step": 1,
+		"unit": ""
+	},
+	"progression.attack_upgrade_cost": {
+		"label": "ATK Upgrade Cost",
+		"category": "Progression",
+		"type": "int",
+		"default": 2,
+		"min": 1,
+		"max": 20,
+		"step": 1,
+		"unit": "shards"
+	},
+	"progression.attack_upgrade_amount": {
+		"label": "ATK Upgrade Amount",
+		"category": "Progression",
+		"type": "int",
+		"default": 4,
+		"min": 1,
+		"max": 50,
+		"step": 1,
+		"unit": "atk"
+	},
+	"progression.hp_upgrade_cost": {
+		"label": "HP Upgrade Cost",
+		"category": "Progression",
+		"type": "int",
+		"default": 2,
+		"min": 1,
+		"max": 20,
+		"step": 1,
+		"unit": "shards"
+	},
+	"progression.hp_upgrade_amount": {
+		"label": "HP Upgrade Amount",
+		"category": "Progression",
+		"type": "int",
+		"default": 20,
+		"min": 5,
+		"max": 200,
+		"step": 5,
+		"unit": "hp"
+	},
 	"debug.show_detection_rings": {
 		"label": "Show Detection Rings",
 		"category": "Debug",

@@ -6,6 +6,8 @@ extends Node3D
 
 signal active_unit_changed(index: int)
 signal party_mode_changed(mode: PartyMode)
+signal boss_defeated
+signal victory_rewards_granted(shards: int, gear: Dictionary)
 
 enum PartyMode { EXPLORATION, COMBAT }
 
@@ -16,6 +18,8 @@ const PARTY_GROUP: StringName = &"party_manager"
 const DISENGAGE_DELAY_KEY: String = "combat.disengage_delay"
 const LEASH_RANGE_KEY: String = "party.leash_range"
 const REGROUP_COOLDOWN_KEY: String = "party.regroup_cooldown"
+const BOSSES_GROUP: StringName = &"bosses"
+const VICTORY_MODAL_PATH: NodePath = ^"%VictoryModal"
 
 var _units: Array[Unit] = []
 var _active_index: int = -1
@@ -27,6 +31,10 @@ var _disengage_delay: float = 0.0
 var _leash_range: float = 0.0
 var _regroup_cooldown: float = 0.0
 var _regroup_cooldown_remaining: float = 0.0
+var _camera_offset: Vector3 = Vector3.ZERO
+var _victory_paused: bool = false
+var _victory_modal: VictoryModal = null
+var _boss_nodes: Array[Node3D] = []
 
 @onready var _camera: Camera3D = %Camera3D
 @onready var _units_root: Node3D = %Units
@@ -46,24 +54,35 @@ func _ready() -> void:
 	_regroup_cooldown = TuningRegistry.get_float(REGROUP_COOLDOWN_KEY)
 	if not TuningRegistry.value_changed.is_connected(_on_tuning_value_changed):
 		TuningRegistry.value_changed.connect(_on_tuning_value_changed)
+	_camera_offset = _camera.global_position
+	_connect_victory_modal()
 	_apply_party_loadouts()
 	_connect_units()
 	_connect_input_router()
+	_connect_bosses()
 	InputRouter.configure_party(_units.size(), 0)
 	select_unit(0)
+	_update_camera_to_active_unit()
 
 
 func _physics_process(delta: float) -> void:
-	if _units.is_empty():
+	if _units.is_empty() or _victory_paused:
 		return
 	if _regroup_cooldown_remaining > 0.0:
 		_tick_regroup_cooldown(delta)
+		_update_camera_to_active_unit()
 		return
 	_refresh_detected_enemies()
 	if _party_mode == PartyMode.COMBAT:
 		_update_combat_mode(delta)
 	else:
 		_update_exploration_mode()
+	_update_camera_to_active_unit()
+
+
+func _exit_tree() -> void:
+	if _victory_paused and get_tree() != null:
+		get_tree().paused = false
 
 
 func _tick_regroup_cooldown(delta: float) -> void:
@@ -114,6 +133,23 @@ func is_regroup_grace_active() -> bool:
 	return _regroup_cooldown_remaining > 0.0
 
 
+## Returns true while combat is paused for the victory/loot modal.
+func is_combat_paused() -> bool:
+	return _victory_paused
+
+
+## Returns the victory modal instance when present.
+func get_victory_modal() -> VictoryModal:
+	return _victory_modal
+
+
+## Returns the first dungeon boss found in the BOSSES_GROUP, or null.
+func get_boss() -> Node3D:
+	if _boss_nodes.is_empty():
+		return null
+	return _boss_nodes[0]
+
+
 ## Returns the seconds remaining on the disengage/regroup grace timer.
 func get_regroup_cooldown_remaining() -> float:
 	return _regroup_cooldown_remaining
@@ -139,6 +175,9 @@ func get_detected_enemies() -> Array[Node3D]:
 ## Makes the unit at [param index] the only selected party member.
 func select_unit(index: int) -> void:
 	if index < 0 or index >= _units.size():
+		return
+	var target_unit: Unit = _units[index]
+	if target_unit != null and not target_unit.is_alive():
 		return
 	_active_index = index
 	for unit_index: int in _units.size():
@@ -199,6 +238,25 @@ func _connect_units() -> void:
 	for unit: Unit in _units:
 		if not unit.combat_gambit_activated.is_connected(_on_unit_combat_gambit_activated):
 			unit.combat_gambit_activated.connect(_on_unit_combat_gambit_activated)
+		if not unit.died.is_connected(_on_unit_died):
+			unit.died.connect(_on_unit_died.bind(unit))
+
+
+func _connect_victory_modal() -> void:
+	_victory_modal = get_node_or_null(VICTORY_MODAL_PATH) as VictoryModal
+	if _victory_modal == null:
+		_victory_modal = get_node_or_null("VictoryModal") as VictoryModal
+
+
+func _connect_bosses() -> void:
+	_boss_nodes.clear()
+	for node: Node in get_tree().get_nodes_in_group(BOSSES_GROUP):
+		if not (node is Node3D):
+			continue
+		var boss: Node3D = node as Node3D
+		_boss_nodes.append(boss)
+		if boss.has_signal("died") and not boss.is_connected("died", _on_boss_died):
+			boss.connect("died", _on_boss_died)
 
 
 func _collect_units() -> Array[Unit]:
@@ -259,6 +317,8 @@ func _refresh_detected_enemies() -> void:
 	for unit: Unit in _units:
 		if unit == null or not is_instance_valid(unit):
 			continue
+		if not unit.is_alive():
+			continue
 		for enemy: Node3D in unit.get_detected_enemies():
 			if not _is_living_enemy(enemy):
 				continue
@@ -296,13 +356,13 @@ func _set_party_mode(mode: PartyMode) -> void:
 
 func _should_leash_disengage() -> bool:
 	var active: Unit = get_active_unit()
-	if active == null:
+	if active == null or not active.is_alive():
 		return false
 	for index: int in _units.size():
 		if index == _active_index:
 			continue
 		var ally: Unit = _units[index]
-		if ally == null or not is_instance_valid(ally):
+		if ally == null or not is_instance_valid(ally) or not ally.is_alive():
 			continue
 		if (
 			_flat_distance(ally.global_position, active.global_position)
@@ -379,6 +439,68 @@ func _screen_to_world_direction(screen_direction: Vector2) -> Vector3:
 	screen_right = screen_right.normalized()
 	screen_up = screen_up.normalized()
 	return screen_right * screen_direction.x - screen_up * screen_direction.y
+
+
+func _on_unit_died(unit: Unit) -> void:
+	if _victory_paused:
+		return
+	if _active_index >= 0 and _active_index < _units.size():
+		if _units[_active_index] == unit:
+			_select_next_living_unit()
+	_refresh_detected_enemies()
+
+
+func _select_next_living_unit() -> void:
+	for offset: int in range(1, _units.size() + 1):
+		var candidate_index: int = wrapi(_active_index + offset, 0, _units.size())
+		var candidate: Unit = _units[candidate_index]
+		if candidate != null and candidate.is_alive():
+			select_unit(candidate_index)
+			return
+	_detected_enemies.clear()
+	_time_without_enemies = 0.0
+	if _party_mode == PartyMode.COMBAT:
+		_set_party_mode(PartyMode.EXPLORATION)
+
+
+func _on_boss_died() -> void:
+	if _victory_paused:
+		return
+	_victory_paused = true
+	_stop_combat_for_victory()
+	var rewards: Dictionary = GameSession.grant_boss_rewards()
+	var shard_reward: int = int(rewards.get("shards", 0))
+	var gear_reward: Dictionary = rewards.get("gear", {}) as Dictionary
+	if _victory_modal != null:
+		_victory_modal.show_victory(shard_reward, gear_reward)
+	elif get_tree() != null:
+		get_tree().paused = true
+	boss_defeated.emit()
+	victory_rewards_granted.emit(shard_reward, gear_reward)
+
+
+func _stop_combat_for_victory() -> void:
+	_detected_enemies.clear()
+	_time_without_enemies = 0.0
+	if _party_mode == PartyMode.COMBAT:
+		_set_party_mode(PartyMode.EXPLORATION)
+	for unit: Unit in _units:
+		if unit == null or not is_instance_valid(unit) or not unit.is_alive():
+			continue
+		unit.set_move_direction(Vector3.ZERO)
+		unit._cancel_manual_order()
+		unit._release_gambit_control()
+		unit.velocity = Vector3.ZERO
+	_update_formation_assignments()
+
+
+func _update_camera_to_active_unit() -> void:
+	if _camera == null:
+		return
+	var active: Unit = get_active_unit()
+	if active == null or not is_instance_valid(active):
+		return
+	_camera.global_position = active.global_position + _camera_offset
 
 
 func _command_active_unit(screen_position: Vector2) -> bool:

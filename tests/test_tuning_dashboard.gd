@@ -30,8 +30,15 @@ func test_dashboard_generates_grouped_controls_from_schema() -> void:
 	var sliders: Array[HSlider] = []
 	var checks: Array[CheckButton] = []
 	_collect_controls(drawer, sliders, checks)
-	assert_eq(sliders.size(), 9, "one slider for each float entry")
-	assert_eq(checks.size(), 1, "one check button for each bool entry")
+	var expected_sliders: int = 0
+	var expected_checks: int = 0
+	for entry: Dictionary in TuningRegistry.get_entries():
+		if str(entry.get("type", "")) == "bool":
+			expected_checks += 1
+		else:
+			expected_sliders += 1
+	assert_eq(sliders.size(), expected_sliders, "one slider for each numeric entry")
+	assert_eq(checks.size(), expected_checks, "one check button for each bool entry")
 
 	var categories: Dictionary = {}
 	var controls_root: VBoxContainer = _dashboard.get_node("%ControlsRoot") as VBoxContainer

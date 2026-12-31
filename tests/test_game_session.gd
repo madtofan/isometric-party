@@ -38,6 +38,17 @@ func test_default_loadouts_have_stats_and_sensible_gambits() -> void:
 		if loadout.gambit_profile == null:
 			continue
 		var rules: Array[GambitRule] = loadout.gambit_profile.rules
+		if index == GameSession.HEALER_INDEX:
+			assert_gte(rules.size(), 3, "healer profile has heal + engage + idle")
+			if rules.size() >= 3:
+				assert_true(rules[0].enabled)
+				assert_eq(rules[0].condition_id, "cond_ally_hp_50")
+				assert_eq(rules[0].action_id, "act_heal")
+				assert_eq(rules[1].condition_id, "cond_enemy_nearest")
+				assert_eq(rules[1].action_id, "act_attack")
+				assert_eq(rules[2].condition_id, "cond_self_idle")
+				assert_eq(rules[2].action_id, "act_hold")
+			continue
 		assert_gte(rules.size(), 2, "default profile has engage + idle fallback")
 		if rules.size() >= 2:
 			assert_true(rules[0].enabled)

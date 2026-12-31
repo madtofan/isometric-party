@@ -9,6 +9,7 @@ signal input_mode_changed(mode: InputMode)
 signal unit_selected(index: int)
 signal world_point_commanded(screen_pos: Vector2)
 signal directional_move(dir: Vector2)
+signal party_regroup_requested
 
 enum InputMode { DESKTOP, GAMEPAD, TOUCH }
 
@@ -16,6 +17,7 @@ const DEFAULT_PARTY_SIZE: int = 4
 const SELECT_ACTION_PREFIX: String = "select_unit_"
 const CYCLE_NEXT_ACTION: StringName = &"cycle_unit_next"
 const CYCLE_PREV_ACTION: StringName = &"cycle_unit_prev"
+const PARTY_REGROUP_ACTION: StringName = &"party_regroup"
 const MOVE_X_ACTION: StringName = &"move_x"
 const MOVE_Y_ACTION: StringName = &"move_y"
 const DIRECTION_EPSILON_SQUARED: float = 0.0001
@@ -52,6 +54,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func handle_event(event: InputEvent) -> bool:
 	_update_mode_from_event(event)
 	_handle_stick_motion(event)
+	if _handle_regroup_event(event):
+		return true
 	if _handle_selection_event(event):
 		return true
 	return _handle_pointer_command(event)
@@ -104,6 +108,20 @@ func request_unit_selection(index: int) -> void:
 ## Alias for [method request_unit_selection].
 func select_unit(index: int) -> void:
 	request_unit_selection(index)
+
+
+## Requests an explicit party regroup/disengage and emits [signal party_regroup_requested].
+func request_party_regroup() -> void:
+	party_regroup_requested.emit()
+
+
+func _handle_regroup_event(event: InputEvent) -> bool:
+	if event is InputEventKey and (event as InputEventKey).echo:
+		return false
+	if event.is_action_pressed(PARTY_REGROUP_ACTION):
+		request_party_regroup()
+		return true
+	return false
 
 
 func _handle_selection_event(event: InputEvent) -> bool:

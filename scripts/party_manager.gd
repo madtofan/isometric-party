@@ -14,6 +14,8 @@ const GROUND_COLLISION_MASK: int = 1
 const CLICK_RAY_LENGTH: float = 200.0
 const PARTY_GROUP: StringName = &"party_manager"
 const DISENGAGE_DELAY_KEY: String = "combat.disengage_delay"
+const LEASH_RANGE_KEY: String = "party.leash_range"
+const REGROUP_COOLDOWN_KEY: String = "party.regroup_cooldown"
 
 var _units: Array[Unit] = []
 var _active_index: int = -1
@@ -22,6 +24,9 @@ var _party_mode: PartyMode = PartyMode.EXPLORATION
 var _detected_enemies: Array[Node3D] = []
 var _time_without_enemies: float = 0.0
 var _disengage_delay: float = 0.0
+var _leash_range: float = 0.0
+var _regroup_cooldown: float = 0.0
+var _regroup_cooldown_remaining: float = 0.0
 
 @onready var _camera: Camera3D = %Camera3D
 @onready var _units_root: Node3D = %Units
@@ -37,6 +42,8 @@ func _ready() -> void:
 		push_error("PartyManager: expected at least one Unit under %Units.")
 		return
 	_disengage_delay = TuningRegistry.get_float(DISENGAGE_DELAY_KEY)
+	_leash_range = TuningRegistry.get_float(LEASH_RANGE_KEY)
+	_regroup_cooldown = TuningRegistry.get_float(REGROUP_COOLDOWN_KEY)
 	if not TuningRegistry.value_changed.is_connected(_on_tuning_value_changed):
 		TuningRegistry.value_changed.connect(_on_tuning_value_changed)
 	_connect_units()
@@ -48,17 +55,41 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _units.is_empty():
 		return
+	if _regroup_cooldown_remaining > 0.0:
+		_tick_regroup_cooldown(delta)
+		return
 	_refresh_detected_enemies()
+	if _party_mode == PartyMode.COMBAT:
+		_update_combat_mode(delta)
+	else:
+		_update_exploration_mode()
+
+
+func _tick_regroup_cooldown(delta: float) -> void:
+	_regroup_cooldown_remaining = maxf(0.0, _regroup_cooldown_remaining - delta)
+	_detected_enemies.clear()
+	_time_without_enemies = 0.0
+
+
+func _update_combat_mode(delta: float) -> void:
+	if _should_leash_disengage():
+		_force_disengage()
+		return
 	if not _detected_enemies.is_empty():
 		_time_without_enemies = 0.0
-		if _party_mode != PartyMode.COMBAT:
-			_set_party_mode(PartyMode.COMBAT)
-		return
-	if _party_mode != PartyMode.COMBAT:
 		return
 	_time_without_enemies += delta
 	if _time_without_enemies >= _disengage_delay:
-		_set_party_mode(PartyMode.EXPLORATION)
+		_force_disengage()
+
+
+func _update_exploration_mode() -> void:
+	if _detected_enemies.is_empty():
+		return
+	if _should_leash_disengage():
+		return
+	_time_without_enemies = 0.0
+	_set_party_mode(PartyMode.COMBAT)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -75,6 +106,26 @@ func get_party_mode() -> PartyMode:
 ## Returns true while the party is in COMBAT mode.
 func is_in_combat() -> bool:
 	return _party_mode == PartyMode.COMBAT
+
+
+## Returns true while the disengage/regroup grace timer ignores enemies.
+func is_regroup_grace_active() -> bool:
+	return _regroup_cooldown_remaining > 0.0
+
+
+## Returns the seconds remaining on the disengage/regroup grace timer.
+func get_regroup_cooldown_remaining() -> float:
+	return _regroup_cooldown_remaining
+
+
+## Returns the current leader leash radius in meters.
+func get_leash_range() -> float:
+	return _leash_range
+
+
+## Immediately disengages combat, clears threats, and regroups followers.
+func regroup_party() -> void:
+	_force_disengage()
 
 
 ## Returns a copy of the enemies currently detected across all party members.
@@ -128,6 +179,8 @@ func _connect_input_router() -> void:
 		InputRouter.world_point_commanded.connect(_on_world_point_commanded)
 	if not InputRouter.directional_move.is_connected(_on_directional_move):
 		InputRouter.directional_move.connect(_on_directional_move)
+	if not InputRouter.party_regroup_requested.is_connected(_on_party_regroup_requested):
+		InputRouter.party_regroup_requested.connect(_on_party_regroup_requested)
 
 
 func _connect_units() -> void:
@@ -163,12 +216,23 @@ func _on_directional_move(dir: Vector2) -> void:
 	_apply_direct_input_to_active()
 
 
+func _on_party_regroup_requested() -> void:
+	regroup_party()
+
+
 func _on_tuning_value_changed(key: String, _new_value: Variant) -> void:
-	if key == DISENGAGE_DELAY_KEY:
-		_disengage_delay = TuningRegistry.get_float(DISENGAGE_DELAY_KEY)
+	match key:
+		DISENGAGE_DELAY_KEY:
+			_disengage_delay = TuningRegistry.get_float(DISENGAGE_DELAY_KEY)
+		LEASH_RANGE_KEY:
+			_leash_range = TuningRegistry.get_float(LEASH_RANGE_KEY)
+		REGROUP_COOLDOWN_KEY:
+			_regroup_cooldown = TuningRegistry.get_float(REGROUP_COOLDOWN_KEY)
 
 
 func _on_unit_combat_gambit_activated(target: Node3D) -> void:
+	if _regroup_cooldown_remaining > 0.0:
+		return
 	if not _is_living_enemy(target):
 		return
 	if not _detected_enemies.has(target):
@@ -216,6 +280,55 @@ func _set_party_mode(mode: PartyMode) -> void:
 	else:
 		_clear_formation_assignments()
 	party_mode_changed.emit(mode)
+
+
+func _should_leash_disengage() -> bool:
+	var active: Unit = get_active_unit()
+	if active == null:
+		return false
+	for index: int in _units.size():
+		if index == _active_index:
+			continue
+		var ally: Unit = _units[index]
+		if ally == null or not is_instance_valid(ally):
+			continue
+		if (
+			_flat_distance(ally.global_position, active.global_position)
+			> _leash_range
+		):
+			return true
+	if _detected_enemies.is_empty():
+		return false
+	var has_living_enemy: bool = false
+	for enemy: Node3D in _detected_enemies:
+		if not _is_living_enemy(enemy):
+			continue
+		has_living_enemy = true
+		if (
+			_flat_distance(active.global_position, enemy.global_position)
+			<= _leash_range
+		):
+			return false
+	return has_living_enemy
+
+
+func _force_disengage() -> void:
+	_detected_enemies.clear()
+	_time_without_enemies = 0.0
+	_regroup_cooldown_remaining = _regroup_cooldown
+	if _party_mode == PartyMode.COMBAT:
+		_set_party_mode(PartyMode.EXPLORATION)
+		return
+	for unit: Unit in _units:
+		if unit == null or not is_instance_valid(unit):
+			continue
+		unit._release_gambit_control()
+	_update_formation_assignments()
+
+
+func _flat_distance(from: Vector3, to: Vector3) -> float:
+	var offset: Vector3 = to - from
+	return Vector2(offset.x, offset.z).length()
 
 
 func _update_formation_assignments() -> void:

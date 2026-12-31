@@ -39,6 +39,17 @@ ring_segments = 8
 [sub_resource type="SphereShape3D" id="SphereShape3D_e3b5r"]
 radius = 10.0
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gocqw"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.65, 0.32, 0.28)
+
+[sub_resource type="TorusMesh" id="TorusMesh_nlg77"]
+inner_radius = 0.985
+rings = 128
+ring_segments = 6
+
 [node name="Unit" type="CharacterBody3D" unique_id=138853527]
 collision_layer = 2
 script = ExtResource("1_e3b5r")
@@ -92,3 +103,11 @@ shape = SubResource("SphereShape3D_e3b5r")
 unique_name_in_owner = true
 wait_time = 0.2
 autostart = true
+
+[node name="LeashRing" type="MeshInstance3D" parent="." unique_id=1497645447]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_gocqw")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_nlg77")

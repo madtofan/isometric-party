@@ -1,3 +1,4 @@
+# gdlint: ignore=max-public-methods
 class_name Unit
 extends CharacterBody3D
 ## One party member. Walks to targets on the navigation mesh, shows a
@@ -31,6 +32,7 @@ const ATTACK_RANGE_KEY: String = "unit.attack_range"
 const GAMBIT_TICK_INTERVAL_KEY: String = "ai.gambit_tick_interval"
 const FOLLOW_DISTANCE_KEY: String = "party.follow_distance"
 const FORMATION_SPACING_KEY: String = "party.formation_spacing"
+const LEASH_RANGE_KEY: String = "party.leash_range"
 const SHOW_DETECTION_RINGS_KEY: String = "debug.show_detection_rings"
 
 ## Color applied to the body capsule material at runtime.
@@ -44,6 +46,7 @@ var _attack_range: float = 0.0
 var _gambit_tick_interval: float = 0.0
 var _follow_distance: float = 0.0
 var _formation_spacing: float = 0.0
+var _leash_range: float = 0.0
 var _show_detection_rings: bool = false
 var _selected: bool = false
 var _party_mode: int = PARTY_MODE_EXPLORATION
@@ -67,6 +70,7 @@ var _detection_sphere: SphereShape3D = null
 @onready var _body_mesh: MeshInstance3D = %BodyMesh
 @onready var _selection_ring: MeshInstance3D = %SelectionRing
 @onready var _detection_ring: MeshInstance3D = %DetectionRing
+@onready var _leash_ring: MeshInstance3D = %LeashRing
 @onready var _detection_area: Area3D = %DetectionArea
 @onready var _detection_shape: CollisionShape3D = %DetectionShape
 @onready var _gambit_timer: Timer = %GambitTimer
@@ -80,11 +84,13 @@ func _ready() -> void:
 	_gambit_tick_interval = TuningRegistry.get_float(GAMBIT_TICK_INTERVAL_KEY)
 	_follow_distance = TuningRegistry.get_float(FOLLOW_DISTANCE_KEY)
 	_formation_spacing = TuningRegistry.get_float(FORMATION_SPACING_KEY)
+	_leash_range = TuningRegistry.get_float(LEASH_RANGE_KEY)
 	_show_detection_rings = TuningRegistry.get_bool(SHOW_DETECTION_RINGS_KEY)
 	TuningRegistry.value_changed.connect(_on_tuning_value_changed)
 	_apply_body_color()
 	_prepare_detection_sphere()
 	_apply_detection_ring()
+	_apply_leash_ring()
 	_apply_detection_area()
 	_start_gambit_timer()
 	_selection_ring.visible = _selected
@@ -134,6 +140,7 @@ func set_selected(selected: bool) -> void:
 	_selected = selected
 	if _selection_ring != null:
 		_selection_ring.visible = selected
+	_apply_leash_ring()
 	if selected:
 		_clear_formation_following()
 
@@ -180,6 +187,16 @@ func get_gambit_tick_interval() -> float:
 ## Returns true while the debug detection ring is visible.
 func is_detection_ring_visible() -> bool:
 	return _detection_ring != null and _detection_ring.visible
+
+
+## Returns true while the active unit's debug leash ring is visible.
+func is_leash_ring_visible() -> bool:
+	return _leash_ring != null and _leash_ring.visible
+
+
+## Returns the current party leash radius in meters.
+func get_leash_range() -> float:
+	return _leash_range
 
 
 ## Returns true while a manual click/tap move order or direct steering is active.
@@ -386,8 +403,18 @@ func _get_combat_enemies() -> Array[Node3D]:
 						var enemy: Node3D = item as Node3D
 						if _is_living_enemy(enemy):
 							shared_enemies.append(enemy)
+			if _selected:
+				return _filter_enemies_to_own_detection(shared_enemies)
 			return shared_enemies
 	return get_detected_enemies()
+
+
+func _filter_enemies_to_own_detection(enemies: Array[Node3D]) -> Array[Node3D]:
+	var filtered: Array[Node3D] = []
+	for enemy: Node3D in enemies:
+		if _flat_distance_to(enemy.global_position) <= _detection_range:
+			filtered.append(enemy)
+	return filtered
 
 
 func _hold_position() -> void:
@@ -582,9 +609,13 @@ func _on_tuning_value_changed(key: String, _new_value: Variant) -> void:
 			_follow_distance = TuningRegistry.get_float(FOLLOW_DISTANCE_KEY)
 		FORMATION_SPACING_KEY:
 			_formation_spacing = TuningRegistry.get_float(FORMATION_SPACING_KEY)
+		LEASH_RANGE_KEY:
+			_leash_range = TuningRegistry.get_float(LEASH_RANGE_KEY)
+			_apply_leash_ring()
 		SHOW_DETECTION_RINGS_KEY:
 			_show_detection_rings = TuningRegistry.get_bool(SHOW_DETECTION_RINGS_KEY)
 			_apply_detection_ring()
+			_apply_leash_ring()
 
 
 func _apply_detection_ring() -> void:
@@ -592,6 +623,13 @@ func _apply_detection_ring() -> void:
 		return
 	_detection_ring.visible = _show_detection_rings
 	_detection_ring.scale = Vector3(_detection_range, 1.0, _detection_range)
+
+
+func _apply_leash_ring() -> void:
+	if _leash_ring == null:
+		return
+	_leash_ring.visible = _show_detection_rings and _selected
+	_leash_ring.scale = Vector3(_leash_range, 1.0, _leash_range)
 
 
 func _prepare_detection_sphere() -> void:

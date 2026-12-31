@@ -111,6 +111,7 @@ func test_party_starts_in_exploration_with_distinct_formation_slots() -> void:
 func test_any_unit_detection_switches_party_and_hud_to_combat() -> void:
 	watch_signals(_main)
 	TuningRegistry.set_value("unit.move_speed", 12.0)
+	TuningRegistry.set_value("party.leash_range", 35.0)
 	TuningRegistry.set_value("unit.detection_range", 17.0)
 	await _wait_physics_frames(3)
 	assert_eq(_main.get_party_mode(), PartyManager.PartyMode.COMBAT)
@@ -129,6 +130,7 @@ func test_any_unit_detection_switches_party_and_hud_to_combat() -> void:
 func test_disengage_returns_to_exploration_after_tunable_delay() -> void:
 	TuningRegistry.set_value("combat.disengage_delay", 0.5)
 	TuningRegistry.set_value("unit.move_speed", 12.0)
+	TuningRegistry.set_value("party.leash_range", 35.0)
 	TuningRegistry.set_value("unit.detection_range", 17.0)
 	await _wait_physics_frames(5)
 	assert_eq(_main.get_party_mode(), PartyManager.PartyMode.COMBAT)
@@ -171,10 +173,14 @@ func test_combat_gambit_activation_switches_party_immediately() -> void:
 	)
 	assert_true(_main.get_detected_enemies().has(_enemy))
 	assert_eq(_hud.get_mode_badge_text(), "COMBAT")
-	assert_eq(_units[0].get_gambit_target(), _enemy, "idle active unit joins combat gambits")
+	assert_null(
+		_units[0].get_gambit_target(),
+		"active unit does not engage enemies outside its own detection range"
+	)
 
 
 func test_party_engages_enemy_detected_by_another_unit_outside_own_range() -> void:
+	TuningRegistry.set_value("party.leash_range", 25.0)
 	var near_dummy: EnemyDummy = ENEMY_DUMMY_SCENE.instantiate() as EnemyDummy
 	add_child_autofree(near_dummy)
 	near_dummy.global_position = Vector3(12.0, 0.0, 5.0)
@@ -192,9 +198,13 @@ func test_party_engages_enemy_detected_by_another_unit_outside_own_range() -> vo
 		"unit 1 cannot see the dummy with its own detection area"
 	)
 	assert_eq(
-		_units[0].get_gambit_target(),
+		_units[3].get_gambit_target(),
 		near_dummy,
-		"idle active unit uses the party-wide detected enemy list"
+		"unselected ally uses the party-wide detected enemy list"
+	)
+	assert_null(
+		_units[0].get_gambit_target(),
+		"active unit only engages enemies inside its own detection range"
 	)
 
 

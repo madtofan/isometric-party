@@ -69,6 +69,26 @@
 		"step": 0.5,
 		"unit": "s"
 	},
+	"party.leash_range": {
+		"label": "Leash Range",
+		"category": "AI / Gambits",
+		"type": "float",
+		"default": 14.0,
+		"min": 6.0,
+		"max": 35.0,
+		"step": 0.5,
+		"unit": "m"
+	},
+	"party.regroup_cooldown": {
+		"label": "Regroup Cooldown",
+		"category": "AI / Gambits",
+		"type": "float",
+		"default": 2.5,
+		"min": 0.5,
+		"max": 8.0,
+		"step": 0.5,
+		"unit": "s"
+	},
 	"debug.show_detection_rings": {
 		"label": "Show Detection Rings",
 		"category": "Debug",

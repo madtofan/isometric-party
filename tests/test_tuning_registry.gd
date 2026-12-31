@@ -15,6 +15,8 @@ const EXPECTED_STARTER_VALUES: Dictionary = {
 	"party.follow_distance": 2.5,
 	"party.formation_spacing": 1.8,
 	"combat.disengage_delay": 2.0,
+	"party.leash_range": 14.0,
+	"party.regroup_cooldown": 2.5,
 }
 
 
@@ -115,6 +117,14 @@ func test_set_value_clamps_numeric_values_to_schema_bounds() -> void:
 	assert_almost_eq(TuningRegistry.get_float("combat.disengage_delay"), 0.5, 0.0001)
 	TuningRegistry.set_value("combat.disengage_delay", 99.0)
 	assert_almost_eq(TuningRegistry.get_float("combat.disengage_delay"), 10.0, 0.0001)
+	TuningRegistry.set_value("party.leash_range", 0.0)
+	assert_almost_eq(TuningRegistry.get_float("party.leash_range"), 6.0, 0.0001)
+	TuningRegistry.set_value("party.leash_range", 99.0)
+	assert_almost_eq(TuningRegistry.get_float("party.leash_range"), 35.0, 0.0001)
+	TuningRegistry.set_value("party.regroup_cooldown", 0.0)
+	assert_almost_eq(TuningRegistry.get_float("party.regroup_cooldown"), 0.5, 0.0001)
+	TuningRegistry.set_value("party.regroup_cooldown", 99.0)
+	assert_almost_eq(TuningRegistry.get_float("party.regroup_cooldown"), 8.0, 0.0001)
 
 
 func test_value_changed_signal_reports_key_and_clamped_value() -> void:

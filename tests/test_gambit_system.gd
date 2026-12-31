@@ -173,6 +173,7 @@ func test_raising_detection_range_triggers_autonomous_engage_and_attack() -> voi
 	for unit: Unit in _units:
 		assert_null(unit.get_gambit_target(), "no aggro before range is raised")
 
+	TuningRegistry.set_value("party.leash_range", 35.0)
 	TuningRegistry.set_value("unit.detection_range", 17.0)
 	await _wait_physics_frames(240)
 	var attack_range: float = TuningRegistry.get_float("unit.attack_range")

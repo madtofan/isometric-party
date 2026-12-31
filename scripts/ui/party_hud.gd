@@ -26,6 +26,9 @@ const EXPLORATION_TEXT_COLOR: Color = Color(0.8, 1.0, 0.88, 1.0)
 const COMBAT_BG_COLOR: Color = Color(0.38, 0.1, 0.09, 0.96)
 const COMBAT_BORDER_COLOR: Color = Color(1.0, 0.45, 0.35, 1.0)
 const COMBAT_TEXT_COLOR: Color = Color(1.0, 0.88, 0.84, 1.0)
+const REGROUP_BG_COLOR: Color = Color(0.16, 0.24, 0.36, 0.96)
+const REGROUP_HOVER_COLOR: Color = Color(0.22, 0.32, 0.47, 0.98)
+const REGROUP_BORDER_COLOR: Color = Color(0.52, 0.7, 0.94, 0.95)
 
 var _active_index: int = 0
 var _party_manager: PartyManager = null
@@ -38,6 +41,7 @@ var _badges: Array[Label] = []
 @onready var _prev_badge: Label = %PrevBadge
 @onready var _next_badge: Label = %NextBadge
 @onready var _hint_label: Label = %HintLabel
+@onready var _regroup_button: Button = %RegroupButton
 
 
 func _ready() -> void:
@@ -51,6 +55,7 @@ func _ready() -> void:
 		_badges.append(button.get_node("Badge") as Label)
 	_apply_static_style()
 	_connect_slots()
+	_connect_regroup_button()
 	_connect_input_router()
 	_connect_party_manager()
 	_active_index = clampi(_active_index, 0, SLOT_COUNT - 1)
@@ -115,6 +120,11 @@ func get_mode_badge() -> Label:
 	return _mode_badge
 
 
+## Returns the touch-friendly Regroup / Disengage button.
+func get_regroup_button() -> Button:
+	return _regroup_button
+
+
 func _connect_slots() -> void:
 	for index: int in _slot_buttons.size():
 		var button: Button = _slot_buttons[index]
@@ -122,6 +132,13 @@ func _connect_slots() -> void:
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
 		if not button.pressed.is_connected(_on_slot_pressed):
 			button.pressed.connect(_on_slot_pressed.bind(index))
+
+
+func _connect_regroup_button() -> void:
+	_regroup_button.focus_mode = Control.FOCUS_NONE
+	_regroup_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	if not _regroup_button.pressed.is_connected(_on_regroup_pressed):
+		_regroup_button.pressed.connect(_on_regroup_pressed)
 
 
 func _connect_input_router() -> void:
@@ -147,6 +164,10 @@ func _connect_party_manager() -> void:
 
 func _on_slot_pressed(index: int) -> void:
 	InputRouter.request_unit_selection(index)
+
+
+func _on_regroup_pressed() -> void:
+	InputRouter.request_party_regroup()
 
 
 func _on_unit_selected(index: int) -> void:
@@ -204,19 +225,19 @@ func _update_badges() -> void:
 				_set_badge(index, GAMEPAD_BADGES[index], true)
 			_prev_badge.text = "LB"
 			_next_badge.text = "RB"
-			_hint_label.text = "Left stick move  ·  LB/RB cycle  ·  A/B/X/Y select"
+			_hint_label.text = "Left stick move  ·  LB/RB cycle  ·  D-pad Down regroup"
 		InputRouter.InputMode.TOUCH:
 			for index: int in _badges.size():
 				_set_badge(index, "", false)
 			_prev_badge.text = "◀"
 			_next_badge.text = "▶"
-			_hint_label.text = "Tap a unit to select  ·  Tap the ground to move"
+			_hint_label.text = "Tap a unit  ·  Tap ground to move  ·  Regroup button"
 		_:
 			for index: int in _badges.size():
 				_set_badge(index, DESKTOP_KEYCAPS[index], true)
 			_prev_badge.text = "Q"
 			_next_badge.text = "E"
-			_hint_label.text = "Click ground to move  ·  1-4 / Q E select  ·  F1 tuning"
+			_hint_label.text = "Click ground to move  ·  1-4 / Q E select  ·  R regroup"
 
 
 func _set_badge(index: int, text: String, shown: bool) -> void:
@@ -269,6 +290,39 @@ func _apply_static_style() -> void:
 		badge.add_theme_color_override("font_color", Color.WHITE)
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_regroup_button.add_theme_stylebox_override(
+		"normal", _make_regroup_style(REGROUP_BG_COLOR)
+	)
+	_regroup_button.add_theme_stylebox_override(
+		"hover", _make_regroup_style(REGROUP_HOVER_COLOR)
+	)
+	_regroup_button.add_theme_stylebox_override(
+		"pressed", _make_regroup_style(REGROUP_HOVER_COLOR.darkened(0.15))
+	)
+	_regroup_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_regroup_button.add_theme_font_size_override("font_size", 15)
+	_regroup_button.add_theme_color_override("font_color", Color.WHITE)
+	_regroup_button.add_theme_color_override("font_hover_color", Color.WHITE)
+	_regroup_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+
+
+func _make_regroup_style(bg_color: Color) -> StyleBoxFlat:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = bg_color
+	style.border_color = REGROUP_BORDER_COLOR
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.corner_radius_top_left = 12
+	style.corner_radius_top_right = 12
+	style.corner_radius_bottom_left = 12
+	style.corner_radius_bottom_right = 12
+	style.content_margin_left = 12.0
+	style.content_margin_right = 12.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	return style
 
 
 func _style_slot_button(index: int, active: bool) -> void:

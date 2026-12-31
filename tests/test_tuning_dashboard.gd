@@ -30,7 +30,7 @@ func test_dashboard_generates_grouped_controls_from_schema() -> void:
 	var sliders: Array[HSlider] = []
 	var checks: Array[CheckButton] = []
 	_collect_controls(drawer, sliders, checks)
-	assert_eq(sliders.size(), 7, "one slider for each float entry")
+	assert_eq(sliders.size(), 9, "one slider for each float entry")
 	assert_eq(checks.size(), 1, "one check button for each bool entry")
 
 	var categories: Dictionary = {}

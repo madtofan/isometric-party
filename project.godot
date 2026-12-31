@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 MCPRuntimeServer="*res://addons/godot_mcp_toolkit/runtime/mcp_runtime_server.gd"
 TuningRegistry="*res://autoloads/tuning_registry.gd"
 InputRouter="*res://autoloads/input_router.gd"
+GambitCatalog="*res://autoloads/gambit_catalog.gd"
 GameSession="*res://autoloads/game_session.gd"
 
 [display]

@@ -34,26 +34,62 @@ func after_each() -> void:
 func test_gambit_rule_defaults_and_profile_evaluates_top_to_bottom() -> void:
 	var default_rule: GambitRule = GambitRule.new()
 	assert_true(default_rule.enabled)
-	assert_eq(default_rule.condition, GambitRule.ConditionType.ENEMY_IN_DETECTION_RANGE)
-	assert_eq(default_rule.target_priority, GambitRule.TargetPriority.NEAREST)
-	assert_eq(default_rule.action, GambitRule.ActionType.ENGAGE_AND_ATTACK)
+	assert_eq(default_rule.condition_id, "cond_enemy_nearest")
+	assert_eq(default_rule.action_id, "act_attack")
 
 	var engage: GambitRule = GambitRule.new()
 	var hold: GambitRule = GambitRule.new()
-	hold.condition = GambitRule.ConditionType.SELF_IDLE
-	hold.action = GambitRule.ActionType.HOLD_POSITION
+	hold.condition_id = "cond_self_idle"
+	hold.action_id = "act_hold"
 	var profile: GambitProfile = GambitProfile.new()
 	profile.rules = [engage, hold]
 	assert_eq(profile.rules.size(), 2)
+	var evaluator: GambitEvaluator = GambitEvaluator.new()
+	var actor: Node3D = Node3D.new()
+	add_child_autofree(actor)
+	var enemy: Node3D = Node3D.new()
+	add_child_autofree(enemy)
+	enemy.global_position = Vector3(0.0, 0.0, -3.0)
+	var enemy_context: Dictionary = {
+		"detected_enemies": [enemy],
+		"is_idle": true,
+	}
+	var no_enemy_idle_context: Dictionary = {
+		"detected_enemies": [],
+		"is_idle": true,
+	}
+	var no_enemy_busy_context: Dictionary = {
+		"detected_enemies": [],
+		"is_idle": false,
+	}
 
-	assert_eq(profile.select_rule(true, true), engage, "first matching rule wins")
-	assert_eq(profile.select_rule(false, true), hold, "idle fallback rule matches next")
-	assert_null(profile.select_rule(false, false), "no match when busy without enemies")
+	assert_eq(
+		profile.select_rule(evaluator, actor, enemy_context),
+		engage,
+		"first matching rule wins"
+	)
+	assert_eq(
+		profile.select_rule(evaluator, actor, no_enemy_idle_context),
+		hold,
+		"idle fallback rule matches next"
+	)
+	assert_null(
+		profile.select_rule(evaluator, actor, no_enemy_busy_context),
+		"no match when busy without enemies"
+	)
 
 	engage.enabled = false
-	assert_eq(profile.select_rule(true, true), hold, "disabled rules are skipped")
+	assert_eq(
+		profile.select_rule(evaluator, actor, enemy_context),
+		hold,
+		"disabled rules are skipped"
+	)
 	engage.enabled = true
-	assert_eq(profile.select_rule(true, true), engage, "re-enabled rule wins again")
+	assert_eq(
+		profile.select_rule(evaluator, actor, enemy_context),
+		engage,
+		"re-enabled rule wins again"
+	)
 
 
 func test_unit_uses_default_profile_preset() -> void:
@@ -64,13 +100,12 @@ func test_unit_uses_default_profile_preset() -> void:
 	assert_eq(profile.rules.size(), 2)
 	var engage_rule: GambitRule = profile.rules[0]
 	assert_true(engage_rule.enabled)
-	assert_eq(engage_rule.condition, GambitRule.ConditionType.ENEMY_IN_DETECTION_RANGE)
-	assert_eq(engage_rule.target_priority, GambitRule.TargetPriority.NEAREST)
-	assert_eq(engage_rule.action, GambitRule.ActionType.ENGAGE_AND_ATTACK)
+	assert_eq(engage_rule.condition_id, "cond_enemy_nearest")
+	assert_eq(engage_rule.action_id, "act_attack")
 	var hold_rule: GambitRule = profile.rules[1]
 	assert_true(hold_rule.enabled)
-	assert_eq(hold_rule.condition, GambitRule.ConditionType.SELF_IDLE)
-	assert_eq(hold_rule.action, GambitRule.ActionType.HOLD_POSITION)
+	assert_eq(hold_rule.condition_id, "cond_self_idle")
+	assert_eq(hold_rule.action_id, "act_hold")
 
 
 func test_detection_area_sphere_tracks_detection_range_and_enemy_layer() -> void:
@@ -249,7 +284,7 @@ func test_manual_move_pauses_gambits_until_destination_while_allies_engage() -> 
 	assert_gt(active.get_attack_pulse_count(), 0, "resumed gambit attacks after arrival")
 
 
-func test_nearest_target_priority_prefers_closest_enemy() -> void:
+func test_nearest_enemy_condition_prefers_closest_enemy() -> void:
 	TuningRegistry.set_value("unit.move_speed", 12.0)
 	TuningRegistry.set_value("unit.detection_range", 30.0)
 	var near_dummy: EnemyDummy = ENEMY_DUMMY_SCENE.instantiate() as EnemyDummy
@@ -257,7 +292,9 @@ func test_nearest_target_priority_prefers_closest_enemy() -> void:
 	near_dummy.global_position = Vector3(4.5, 0.0, -4.0)
 	var unit: Unit = _units[3]
 	await _wait_physics_frames(180)
-	assert_eq(unit.get_gambit_target(), near_dummy, "NEAREST picks the closer dummy")
+	assert_eq(
+		unit.get_gambit_target(), near_dummy, "enemy_nearest condition picks the closer dummy"
+	)
 	assert_gt(unit.get_attack_pulse_count(), 0, "unit attacks the closer dummy")
 	assert_almost_eq(
 		_flat_distance(unit.global_position, near_dummy.global_position),

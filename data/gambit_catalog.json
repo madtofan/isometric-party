@@ -1,0 +1,86 @@
+{
+	"conditions": [
+		{
+			"id": "cond_enemy_nearest",
+			"label": "Nearest enemy in range",
+			"domain": "ENEMY",
+			"rarity": "COMMON",
+			"starter_unlocked": true,
+			"evaluator": "enemy_nearest",
+			"params": {}
+		},
+		{
+			"id": "cond_enemy_lowest_hp",
+			"label": "Lowest HP enemy",
+			"domain": "ENEMY",
+			"rarity": "RARE",
+			"starter_unlocked": false,
+			"evaluator": "enemy_lowest_hp",
+			"params": {}
+		},
+		{
+			"id": "cond_ally_hp_50",
+			"label": "Ally HP below 50%",
+			"domain": "ALLY",
+			"rarity": "RARE",
+			"starter_unlocked": true,
+			"evaluator": "ally_hp_below",
+			"params": {
+				"threshold": 0.5
+			}
+		},
+		{
+			"id": "cond_terrain_hazard",
+			"label": "Hazard within 3.5m",
+			"domain": "TERRAIN",
+			"rarity": "SR",
+			"starter_unlocked": false,
+			"evaluator": "terrain_in_hazard",
+			"params": {
+				"safe_distance": 3.5
+			}
+		},
+		{
+			"id": "cond_self_idle",
+			"label": "Self idle",
+			"domain": "SELF",
+			"rarity": "COMMON",
+			"starter_unlocked": true,
+			"evaluator": "self_idle",
+			"params": {}
+		}
+	],
+	"actions": [
+		{
+			"id": "act_attack",
+			"label": "Attack",
+			"allowed_domains": [
+				"ENEMY"
+			]
+		},
+		{
+			"id": "act_heal",
+			"label": "Heal",
+			"allowed_domains": [
+				"ALLY"
+			]
+		},
+		{
+			"id": "act_evade",
+			"label": "Evade",
+			"allowed_domains": [
+				"TERRAIN"
+			]
+		},
+		{
+			"id": "act_hold",
+			"label": "Hold Position",
+			"allowed_domains": [
+				"SELF",
+				"ENEMY",
+				"ALLY",
+				"TERRAIN"
+			]
+		}
+	]
+}

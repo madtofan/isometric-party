@@ -1,47 +1,21 @@
 class_name GambitRule
 extends Resource
-## One FFXII-style Gambit entry: when [member condition] holds, the unit
-## performs [member action] against a target picked by [member target_priority].
-
-enum ConditionType {
-	ENEMY_IN_DETECTION_RANGE,
-	SELF_IDLE,
-}
-enum TargetPriority {
-	NEAREST,
-}
-enum ActionType {
-	ENGAGE_AND_ATTACK,
-	HOLD_POSITION,
-}
+## One FFXII-style Gambit entry: when the condition referenced by
+## [member condition_id] holds, the unit performs [member action_id].
+## Conditions, actions, and their domains live in the data-driven catalog.
 
 ## Disabled rules are skipped during evaluation without being removed.
 @export var enabled: bool = true
-## Situation that must hold for this rule to fire.
-@export var condition: ConditionType = ConditionType.ENEMY_IN_DETECTION_RANGE
-## How the unit chooses a target once [member condition] matches.
-@export var target_priority: TargetPriority = TargetPriority.NEAREST
-## What the unit does when this rule is the first match in its profile.
-@export var action: ActionType = ActionType.ENGAGE_AND_ATTACK
-
-
-## Returns true when this rule is enabled and its condition holds for the unit.
-func matches(has_enemy_in_detection_range: bool, is_idle: bool) -> bool:
-	if not enabled:
-		return false
-	match condition:
-		ConditionType.ENEMY_IN_DETECTION_RANGE:
-			return has_enemy_in_detection_range
-		ConditionType.SELF_IDLE:
-			return is_idle
-	return false
+## Catalog id of the condition that must hold for this rule to fire.
+@export var condition_id: String = "cond_enemy_nearest"
+## Catalog id of the action to perform when this rule is the first match.
+@export var action_id: String = "act_attack"
 
 
 ## Returns an independent copy of this rule.
 func duplicate_rule() -> GambitRule:
 	var copy: GambitRule = GambitRule.new()
 	copy.enabled = enabled
-	copy.condition = condition
-	copy.target_priority = target_priority
-	copy.action = action
+	copy.condition_id = condition_id
+	copy.action_id = action_id
 	return copy

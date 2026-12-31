@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bpei61t08et5g"]
 
-[ext_resource type="Script" path="res://scripts/ui/prep_menu.gd" id="1_ojqim"]
+[ext_resource type="Script" uid="uid://bg03iepxaqoml" path="res://scripts/ui/prep_menu.gd" id="1_ojqim"]
 
 [node name="PrepMenu" type="Control" unique_id=2124997127]
 layout_mode = 3
@@ -195,3 +195,9 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 text = "Enter Dungeon"
+
+[node name="DebugUnlockAllButton" type="Button" parent="Margin/Layout/Footer" unique_id=1020927033]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 48)
+layout_mode = 2
+text = "Debug: Unlock All Conditions"

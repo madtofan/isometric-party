@@ -1,12 +1,13 @@
 class_name GambitRuleRow
 extends PanelContainer
 ## One editable Gambit rule row in the Prep Menu: enable toggle, condition,
-## target priority, action, and priority/remove controls.
+## action, and priority/remove controls. Condition options come from the
+## Gambit catalog filtered by [GameSession] unlocks, and action options are
+## filtered by the selected condition's domain.
 
 signal enabled_toggled(rule_index: int, enabled: bool)
-signal condition_selected(rule_index: int, condition: int)
-signal target_priority_selected(rule_index: int, priority: int)
-signal action_selected(rule_index: int, action: int)
+signal condition_selected(rule_index: int, condition_id: String)
+signal action_selected(rule_index: int, action_id: String)
 signal move_up_requested(rule_index: int)
 signal move_down_requested(rule_index: int)
 signal remove_requested(rule_index: int)
@@ -18,17 +19,6 @@ const ROW_BG_COLOR: Color = Color(0.09, 0.12, 0.18, 0.96)
 const ROW_BORDER_COLOR: Color = Color(0.3, 0.42, 0.62, 0.9)
 const DISABLED_MODULATE: Color = Color(0.7, 0.72, 0.78, 0.8)
 const PRIORITY_COLOR: Color = Color(1.0, 0.86, 0.5, 1.0)
-const CONDITION_LABELS: Array[String] = [
-	"Enemy in detection range",
-	"Self idle",
-]
-const TARGET_PRIORITY_LABELS: Array[String] = [
-	"Nearest",
-]
-const ACTION_LABELS: Array[String] = [
-	"Engage & Attack",
-	"Hold Position",
-]
 
 ## Zero-based rule position inside the profile.
 var rule_index: int = 0
@@ -39,11 +29,12 @@ var _syncing: bool = false
 var _priority_label: Label = null
 var _enabled_check: CheckButton = null
 var _condition_option: OptionButton = null
-var _target_priority_option: OptionButton = null
 var _action_option: OptionButton = null
 var _move_up_button: Button = null
 var _move_down_button: Button = null
 var _remove_button: Button = null
+var _condition_ids_by_index: Array[String] = []
+var _action_ids_by_index: Array[String] = []
 
 
 func _ready() -> void:
@@ -78,14 +69,23 @@ func get_condition_option() -> OptionButton:
 	return _condition_option
 
 
-## Returns the target priority selector.
-func get_target_priority_option() -> OptionButton:
-	return _target_priority_option
-
-
 ## Returns the action selector.
 func get_action_option() -> OptionButton:
 	return _action_option
+
+
+## Returns the catalog condition id shown at [param item_index], or "".
+func get_condition_id_for_item(item_index: int) -> String:
+	if item_index < 0 or item_index >= _condition_ids_by_index.size():
+		return ""
+	return _condition_ids_by_index[item_index]
+
+
+## Returns the catalog action id shown at [param item_index], or "".
+func get_action_id_for_item(item_index: int) -> String:
+	if item_index < 0 or item_index >= _action_ids_by_index.size():
+		return ""
+	return _action_ids_by_index[item_index]
 
 
 ## Returns the button that raises this rule's priority.
@@ -176,17 +176,9 @@ func _build_ui() -> void:
 	option_row.add_theme_constant_override("separation", 10)
 	layout.add_child(option_row)
 
-	_condition_option = _make_option_column(
-		option_row, "Condition", "ConditionOption", CONDITION_LABELS
-	)
+	_condition_option = _make_option_column(option_row, "Condition", "ConditionOption")
 	_condition_option.item_selected.connect(_on_condition_item_selected)
-	_target_priority_option = _make_option_column(
-		option_row, "Target", "TargetPriorityOption", TARGET_PRIORITY_LABELS
-	)
-	_target_priority_option.item_selected.connect(_on_target_priority_item_selected)
-	_action_option = _make_option_column(
-		option_row, "Action", "ActionOption", ACTION_LABELS
-	)
+	_action_option = _make_option_column(option_row, "Action", "ActionOption")
 	_action_option.item_selected.connect(_on_action_item_selected)
 
 
@@ -200,7 +192,7 @@ func _make_action_button(node_name: String, text: String, width: float) -> Butto
 
 
 func _make_option_column(
-	parent: HBoxContainer, label_text: String, node_name: String, labels: Array[String]
+	parent: HBoxContainer, label_text: String, node_name: String
 ) -> OptionButton:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -217,9 +209,8 @@ func _make_option_column(
 	option.name = node_name
 	option.custom_minimum_size = Vector2(OPTION_MIN_WIDTH, TOUCH_HEIGHT)
 	option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	option.mouse_filter = Control.MOUSE_FILTER_STOP
 	option.add_theme_font_size_override("font_size", 14)
-	for index: int in labels.size():
-		option.add_item(labels[index], index)
 	column.add_child(option)
 	return option
 
@@ -235,16 +226,60 @@ func _sync_from_rule() -> void:
 	_syncing = true
 	_enabled_check.set_pressed_no_signal(rule.enabled)
 	_update_enabled_text()
-	_select_option_id(_condition_option, int(rule.condition))
-	_select_option_id(_target_priority_option, int(rule.target_priority))
-	_select_option_id(_action_option, int(rule.action))
+	_populate_condition_options()
+	var condition_id: String = rule.condition_id
+	if not _condition_ids_by_index.has(condition_id) and not _condition_ids_by_index.is_empty():
+		condition_id = _condition_ids_by_index[0]
+		rule.condition_id = condition_id
+	_select_option_by_string_id(_condition_option, _condition_ids_by_index, condition_id)
+	_populate_action_options(condition_id)
+	var action_id: String = rule.action_id
+	if not _action_ids_by_index.has(action_id) and not _action_ids_by_index.is_empty():
+		action_id = _action_ids_by_index[0]
+		rule.action_id = action_id
+	_select_option_by_string_id(_action_option, _action_ids_by_index, action_id)
 	_syncing = false
 	_apply_enabled_style()
 
 
-func _select_option_id(option: OptionButton, id: int) -> void:
-	for item_index: int in option.item_count:
-		if option.get_item_id(item_index) == id:
+func _populate_condition_options() -> void:
+	_condition_option.clear()
+	_condition_ids_by_index.clear()
+	for condition_id: String in GambitCatalog.get_condition_ids():
+		if not GameSession.is_condition_unlocked(condition_id):
+			continue
+		var condition: Dictionary = GambitCatalog.get_condition(condition_id)
+		if condition.is_empty():
+			continue
+		var rarity: String = str(condition.get("rarity", ""))
+		var label: String = str(condition.get("label", condition_id))
+		_condition_option.add_item("[%s] %s" % [rarity, label])
+		var item_index: int = _condition_option.item_count - 1
+		_condition_option.set_item_metadata(item_index, condition_id)
+		_condition_ids_by_index.append(condition_id)
+
+
+func _populate_action_options(condition_id: String) -> void:
+	_action_option.clear()
+	_action_ids_by_index.clear()
+	var condition: Dictionary = GambitCatalog.get_condition(condition_id)
+	if condition.is_empty():
+		return
+	var domain: String = str(condition.get("domain", ""))
+	for action: Dictionary in GambitCatalog.get_actions_for_domain(domain):
+		var action_id: String = str(action.get("id", ""))
+		var label: String = str(action.get("label", action_id))
+		_action_option.add_item(label)
+		var item_index: int = _action_option.item_count - 1
+		_action_option.set_item_metadata(item_index, action_id)
+		_action_ids_by_index.append(action_id)
+
+
+func _select_option_by_string_id(
+	option: OptionButton, ids: Array[String], target_id: String
+) -> void:
+	for item_index: int in ids.size():
+		if ids[item_index] == target_id:
 			option.select(item_index)
 			return
 
@@ -271,25 +306,30 @@ func _on_enabled_toggled(pressed: bool) -> void:
 func _on_condition_item_selected(item_index: int) -> void:
 	if _syncing or rule == null:
 		return
-	var selected_id: int = _condition_option.get_item_id(item_index)
-	rule.condition = _condition_from_id(selected_id)
-	condition_selected.emit(rule_index, int(rule.condition))
-
-
-func _on_target_priority_item_selected(item_index: int) -> void:
-	if _syncing or rule == null:
+	var condition_id: String = get_condition_id_for_item(item_index)
+	if condition_id.is_empty():
 		return
-	var selected_id: int = _target_priority_option.get_item_id(item_index)
-	rule.target_priority = _target_priority_from_id(selected_id)
-	target_priority_selected.emit(rule_index, int(rule.target_priority))
+	rule.condition_id = condition_id
+	_syncing = true
+	_populate_action_options(condition_id)
+	var action_id: String = rule.action_id
+	if not _action_ids_by_index.has(action_id) and not _action_ids_by_index.is_empty():
+		action_id = _action_ids_by_index[0]
+		rule.action_id = action_id
+	if not _action_ids_by_index.is_empty():
+		_select_option_by_string_id(_action_option, _action_ids_by_index, action_id)
+	_syncing = false
+	condition_selected.emit(rule_index, condition_id)
 
 
 func _on_action_item_selected(item_index: int) -> void:
 	if _syncing or rule == null:
 		return
-	var selected_id: int = _action_option.get_item_id(item_index)
-	rule.action = _action_from_id(selected_id)
-	action_selected.emit(rule_index, int(rule.action))
+	var action_id: String = get_action_id_for_item(item_index)
+	if action_id.is_empty():
+		return
+	rule.action_id = action_id
+	action_selected.emit(rule_index, action_id)
 
 
 func _on_move_up_pressed() -> void:
@@ -302,23 +342,3 @@ func _on_move_down_pressed() -> void:
 
 func _on_remove_pressed() -> void:
 	remove_requested.emit(rule_index)
-
-
-func _condition_from_id(id: int) -> GambitRule.ConditionType:
-	match id:
-		GambitRule.ConditionType.SELF_IDLE:
-			return GambitRule.ConditionType.SELF_IDLE
-		_:
-			return GambitRule.ConditionType.ENEMY_IN_DETECTION_RANGE
-
-
-func _target_priority_from_id(_id: int) -> GambitRule.TargetPriority:
-	return GambitRule.TargetPriority.NEAREST
-
-
-func _action_from_id(id: int) -> GambitRule.ActionType:
-	match id:
-		GambitRule.ActionType.HOLD_POSITION:
-			return GambitRule.ActionType.HOLD_POSITION
-		_:
-			return GambitRule.ActionType.ENGAGE_AND_ATTACK

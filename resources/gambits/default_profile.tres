@@ -5,11 +5,13 @@
 
 [sub_resource type="Resource" id="Resource_engage_rule"]
 script = ExtResource("1_yl6ay")
+condition_id = "cond_enemy_nearest"
+action_id = "act_attack"
 
 [sub_resource type="Resource" id="Resource_hold_rule"]
 script = ExtResource("1_yl6ay")
-condition = 1
-action = 1
+condition_id = "cond_self_idle"
+action_id = "act_hold"
 
 [resource]
 script = ExtResource("2_7jbjw")

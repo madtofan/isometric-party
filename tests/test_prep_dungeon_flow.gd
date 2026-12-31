@@ -15,6 +15,7 @@ func before_each() -> void:
 	_remove_file(GameSession.SAVE_PATH)
 	TuningRegistry.reset_to_defaults()
 	GameSession.reset_loadouts_to_defaults()
+	GameSession.reset_unlocked_conditions_to_starters(false)
 
 
 func after_each() -> void:
@@ -26,6 +27,7 @@ func after_each() -> void:
 	_remove_file(GameSession.SAVE_PATH)
 	TuningRegistry.reset_to_defaults()
 	GameSession.reset_loadouts_to_defaults()
+	GameSession.reset_unlocked_conditions_to_starters(false)
 	GameSession.reset_progress(false)
 
 
@@ -74,8 +76,8 @@ func test_locked_profile_with_only_hold_rule_keeps_unit_from_attacking() -> void
 	var custom: UnitLoadout = GameSession.get_loadout(2)
 	var hold_profile: GambitProfile = GambitProfile.new()
 	var hold_rule: GambitRule = GambitRule.new()
-	hold_rule.condition = GambitRule.ConditionType.ENEMY_IN_DETECTION_RANGE
-	hold_rule.action = GambitRule.ActionType.HOLD_POSITION
+	hold_rule.condition_id = "cond_enemy_nearest"
+	hold_rule.action_id = "act_hold"
 	hold_profile.add_rule(hold_rule)
 	custom.gambit_profile = hold_profile
 	GameSession.lock_loadouts()

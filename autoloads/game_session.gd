@@ -1,3 +1,4 @@
+# gdlint: ignore=max-public-methods
 extends Node
 ## Persistent session state shared between the Prep Menu and the dungeon.
 ##
@@ -10,6 +11,7 @@ signal loadouts_locked
 signal progress_changed(gold: int, upgrade_shards: int)
 
 const SAVE_PATH: String = "user://save_data.json"
+const UNLOCKED_CONDITIONS_KEY: String = "unlocked_condition_ids"
 const PARTY_SIZE: int = 4
 const MAIN_SCENE_PATH: String = "res://scenes/Main.tscn"
 const PREP_MENU_SCENE_PATH: String = "res://scenes/ui/PrepMenu.tscn"
@@ -26,12 +28,15 @@ var loadouts: Array[UnitLoadout] = []
 ## Currency counters persisted to [constant SAVE_PATH].
 var gold: int = 0
 var upgrade_shards: int = 0
+## Unlocked Gambit condition ids, persisted alongside progress in [constant SAVE_PATH].
+var unlocked_condition_ids: Array[String] = []
 
 var _locked_loadouts: Array[UnitLoadout] = []
 
 
 func _ready() -> void:
 	_initialize_default_party()
+	_initialize_starter_unlocks()
 	load_progress()
 	_locked_loadouts = _duplicate_loadouts(loadouts)
 
@@ -119,10 +124,53 @@ func reset_progress(should_save: bool = true) -> void:
 	_apply_progress(0, 0, should_save)
 
 
-## Loads gold and upgrade shards from [constant SAVE_PATH] when present.
+## Returns true when [param condition_id] is unlocked for the party.
+func is_condition_unlocked(condition_id: String) -> bool:
+	return unlocked_condition_ids.has(condition_id)
+
+
+## Returns a copy of the unlocked condition ids in unlock order.
+func get_unlocked_condition_ids() -> Array[String]:
+	var ids: Array[String] = []
+	ids.append_array(unlocked_condition_ids)
+	return ids
+
+
+## Unlocks [param condition_id] when it exists in the catalog and persists it.
+func unlock_condition(condition_id: String) -> void:
+	if not GambitCatalog.has_condition(condition_id):
+		push_warning("GameSession: unknown Gambit condition '%s'." % condition_id)
+		return
+	if unlocked_condition_ids.has(condition_id):
+		return
+	unlocked_condition_ids.append(condition_id)
+	save_progress()
+
+
+## Unlocks every condition in the Gambit catalog and persists the result.
+func unlock_all_conditions() -> void:
+	var changed: bool = false
+	for condition_id: String in GambitCatalog.get_condition_ids():
+		if unlocked_condition_ids.has(condition_id):
+			continue
+		unlocked_condition_ids.append(condition_id)
+		changed = true
+	if changed:
+		save_progress()
+
+
+## Restores the starter condition unlocks declared by the Gambit catalog.
+func reset_unlocked_conditions_to_starters(should_save: bool = false) -> void:
+	_initialize_starter_unlocks()
+	if should_save:
+		save_progress()
+
+
+## Loads progress and unlocked conditions from [constant SAVE_PATH] when present.
 func load_progress() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
 		_apply_progress(0, 0, false)
+		_initialize_starter_unlocks()
 		return
 	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if file == null:
@@ -134,14 +182,16 @@ func load_progress() -> void:
 	if not (parsed is Dictionary):
 		push_warning("GameSession: save data is not valid JSON; using zero counters.")
 		_apply_progress(0, 0, false)
+		_initialize_starter_unlocks()
 		return
 	var data: Dictionary = parsed as Dictionary
 	_apply_progress(
 		_read_counter(data, "gold"), _read_counter(data, "upgrade_shards"), false
 	)
+	_apply_unlocked_conditions(data)
 
 
-## Writes gold and upgrade shards to [constant SAVE_PATH].
+## Writes gold, upgrade shards, and unlocked conditions to [constant SAVE_PATH].
 func save_progress() -> bool:
 	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
@@ -150,7 +200,11 @@ func save_progress() -> bool:
 			% [SAVE_PATH, FileAccess.get_open_error()]
 		)
 		return false
-	var payload: Dictionary = {"gold": gold, "upgrade_shards": upgrade_shards}
+	var payload: Dictionary = {
+		"gold": gold,
+		"upgrade_shards": upgrade_shards,
+		"unlocked_condition_ids": unlocked_condition_ids,
+	}
 	file.store_string(JSON.stringify(payload, "\t") + "\n")
 	file.close()
 	return true
@@ -207,6 +261,28 @@ func _read_counter(data: Dictionary, key: String) -> int:
 	if raw is int or raw is float:
 		return maxi(0, int(raw))
 	return 0
+
+
+func _initialize_starter_unlocks() -> void:
+	unlocked_condition_ids.clear()
+	for condition_id: String in GambitCatalog.get_starter_unlocked_condition_ids():
+		if unlocked_condition_ids.has(condition_id):
+			continue
+		unlocked_condition_ids.append(condition_id)
+
+
+func _apply_unlocked_conditions(data: Dictionary) -> void:
+	_initialize_starter_unlocks()
+	var raw: Variant = data.get(UNLOCKED_CONDITIONS_KEY)
+	if not (raw is Array):
+		return
+	for item: Variant in raw as Array:
+		var condition_id: String = str(item)
+		if not GambitCatalog.has_condition(condition_id):
+			continue
+		if unlocked_condition_ids.has(condition_id):
+			continue
+		unlocked_condition_ids.append(condition_id)
 
 
 func _change_scene(scene_path: String) -> Error:

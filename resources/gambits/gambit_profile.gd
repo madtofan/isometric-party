@@ -1,18 +1,30 @@
 class_name GambitProfile
 extends Resource
 ## Ordered list of Gambit rules evaluated top-to-bottom. The first enabled rule
-## whose condition matches wins; when none match the unit falls back to idle.
+## whose catalog condition matches wins; when none match the unit falls back
+## to idle.
 
 ## Rules in evaluation order.
 @export var rules: Array[GambitRule] = []
 
 
-## Returns the first rule whose condition matches, or null when none match.
-func select_rule(has_enemy_in_detection_range: bool, is_idle: bool) -> GambitRule:
+## Returns the first enabled rule whose condition matches through
+## [param evaluator], or null when none match.
+func select_rule(
+	evaluator: GambitEvaluator, unit: Node3D, context: Dictionary
+) -> GambitRule:
+	if evaluator == null:
+		return null
 	for rule: GambitRule in rules:
-		if rule == null:
+		if rule == null or not rule.enabled:
 			continue
-		if rule.matches(has_enemy_in_detection_range, is_idle):
+		var condition: Dictionary = GambitCatalog.get_condition(rule.condition_id)
+		if condition.is_empty():
+			continue
+		var evaluator_key: String = str(condition.get("evaluator", ""))
+		if not evaluator.has_evaluator(evaluator_key):
+			continue
+		if evaluator.evaluate(evaluator_key, condition, unit, context) != null:
 			return rule
 	return null
 

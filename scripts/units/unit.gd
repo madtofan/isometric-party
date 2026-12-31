@@ -66,7 +66,9 @@ var _facing_direction: Vector3 = DEFAULT_FACING_DIRECTION
 var _unit_id: String = ""
 var _display_name: String = ""
 var _max_hp: int = 0
+var _current_hp: int = 0
 var _attack_power: int = 0
+var _gambit_evaluator: GambitEvaluator = GambitEvaluator.new()
 var _attack_pulse_count: int = 0
 var _attack_tween: Tween = null
 var _detection_sphere: SphereShape3D = null
@@ -146,6 +148,7 @@ func apply_loadout(loadout: UnitLoadout) -> void:
 	_unit_id = loadout.unit_id
 	_display_name = loadout.display_name
 	_max_hp = loadout.max_hp
+	_current_hp = loadout.max_hp
 	_attack_power = loadout.attack_power
 	gambit_profile = loadout.gambit_profile
 
@@ -163,6 +166,23 @@ func get_display_name() -> String:
 ## Returns the maximum HP applied to this unit.
 func get_max_hp() -> int:
 	return _max_hp
+
+
+## Returns the current HP used by ally condition evaluators.
+func get_current_hp() -> int:
+	return _current_hp
+
+
+## Updates the current HP for condition evaluation and combat state.
+func set_current_hp(value: int) -> void:
+	_current_hp = clampi(value, 0, maxi(_max_hp, 0))
+
+
+## Returns the current HP as a fraction of maximum HP in the range 0..1.
+func get_hp_ratio() -> float:
+	if _max_hp <= 0:
+		return 0.0
+	return clampf(float(_current_hp) / float(_max_hp), 0.0, 1.0)
 
 
 ## Returns the attack power applied to this unit.
@@ -392,24 +412,41 @@ func _evaluate_gambits() -> void:
 	if _formation_active or is_manual_override_active():
 		return
 	var detected_enemies: Array[Node3D] = _get_combat_enemies()
-	var has_enemy_in_range: bool = not detected_enemies.is_empty()
-	var is_idle: bool = not is_moving()
+	var context: Dictionary = {
+		"detected_enemies": detected_enemies,
+		"allies": _get_party_allies(),
+		"is_idle": not is_moving(),
+	}
 	var matched_rule: GambitRule = null
 	if gambit_profile != null:
-		matched_rule = gambit_profile.select_rule(has_enemy_in_range, is_idle)
+		matched_rule = gambit_profile.select_rule(_gambit_evaluator, self, context)
 	if matched_rule == null:
 		_release_gambit_control()
 		return
-	match matched_rule.action:
-		GambitRule.ActionType.ENGAGE_AND_ATTACK:
-			_run_engage_and_attack(matched_rule, detected_enemies)
-		GambitRule.ActionType.HOLD_POSITION:
+	var condition: Dictionary = GambitCatalog.get_condition(matched_rule.condition_id)
+	var target: GambitTarget = null
+	if not condition.is_empty():
+		target = _gambit_evaluator.evaluate(
+			str(condition.get("evaluator", "")), condition, self, context
+		)
+	_execute_gambit_action(matched_rule, target)
+
+
+func _execute_gambit_action(rule: GambitRule, target: GambitTarget) -> void:
+	match rule.action_id:
+		"act_attack":
+			if target == null or target.target_node == null:
+				_hold_position()
+				return
+			_run_engage_and_attack(target.target_node)
+		"act_hold", "act_heal", "act_evade":
+			_hold_position()
+		_:
 			_hold_position()
 
 
-func _run_engage_and_attack(rule: GambitRule, detected_enemies: Array[Node3D]) -> void:
-	var target: Node3D = _select_enemy_target(detected_enemies, rule.target_priority)
-	if target == null:
+func _run_engage_and_attack(target: Node3D) -> void:
+	if target == null or not is_instance_valid(target):
 		_hold_position()
 		return
 	var target_changed: bool = _gambit_target != target
@@ -473,22 +510,22 @@ func _start_gambit_move(target_position: Vector3) -> void:
 	_gambit_move_active = true
 
 
-func _select_enemy_target(
-	detected_enemies: Array[Node3D], priority: GambitRule.TargetPriority
-) -> Node3D:
-	match priority:
-		GambitRule.TargetPriority.NEAREST:
-			var nearest_enemy: Node3D = null
-			var nearest_distance: float = INF
-			for enemy: Node3D in detected_enemies:
-				if not _is_living_enemy(enemy):
-					continue
-				var distance: float = _flat_distance_to(enemy.global_position)
-				if distance < nearest_distance:
-					nearest_distance = distance
-					nearest_enemy = enemy
-			return nearest_enemy
-	return null
+func _get_party_allies() -> Array[Node3D]:
+	var allies: Array[Node3D] = []
+	var party_node: Node = get_tree().get_first_node_in_group(PARTY_MANAGER_GROUP)
+	if party_node == null or not party_node.has_method("get_units"):
+		return allies
+	var raw: Variant = party_node.call("get_units")
+	if not (raw is Array):
+		return allies
+	for item: Variant in raw as Array:
+		if not (item is Node3D):
+			continue
+		var ally: Node3D = item as Node3D
+		if ally == self or not is_instance_valid(ally):
+			continue
+		allies.append(ally)
+	return allies
 
 
 func _is_living_enemy(body: Node3D) -> bool:

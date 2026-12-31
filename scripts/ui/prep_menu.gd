@@ -33,6 +33,7 @@ var _rows: Array[GambitRuleRow] = []
 @onready var _character_stats_label: Label = %CharacterStatsLabel
 @onready var _gambit_list: VBoxContainer = %GambitList
 @onready var _add_rule_button: Button = %AddRuleButton
+@onready var _debug_unlock_all_button: Button = %DebugUnlockAllButton
 @onready var _status_label: Label = %StatusLabel
 @onready var _enter_dungeon_button: Button = %EnterDungeonButton
 
@@ -93,6 +94,11 @@ func get_add_rule_button() -> Button:
 	return _add_rule_button
 
 
+## Returns the temporary debug button that unlocks every catalog condition.
+func get_debug_unlock_all_button() -> Button:
+	return _debug_unlock_all_button
+
+
 ## Returns the prominent Enter Dungeon button.
 func get_enter_dungeon_button() -> Button:
 	return _enter_dungeon_button
@@ -124,6 +130,8 @@ func _collect_character_buttons() -> void:
 func _connect_static_buttons() -> void:
 	_add_rule_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	_add_rule_button.pressed.connect(_on_add_rule_pressed)
+	_debug_unlock_all_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_debug_unlock_all_button.pressed.connect(_on_debug_unlock_all_pressed)
 	_enter_dungeon_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	_enter_dungeon_button.pressed.connect(_on_enter_dungeon_pressed)
 
@@ -138,6 +146,7 @@ func _apply_theme() -> void:
 	_character_stats_label.add_theme_color_override("font_color", MUTED_TEXT_COLOR)
 	_status_label.add_theme_color_override("font_color", MUTED_TEXT_COLOR)
 	_style_action_button(_add_rule_button, ADD_BG_COLOR, PANEL_BORDER_COLOR)
+	_style_action_button(_debug_unlock_all_button, ADD_BG_COLOR, PANEL_BORDER_COLOR)
 	_style_action_button(_enter_dungeon_button, ENTER_BG_COLOR, ENTER_BORDER_COLOR)
 	_enter_dungeon_button.add_theme_font_size_override("font_size", 20)
 
@@ -292,7 +301,6 @@ func _rebuild_rule_rows() -> void:
 func _connect_row(row: GambitRuleRow) -> void:
 	row.enabled_toggled.connect(_on_rule_enabled_toggled)
 	row.condition_selected.connect(_on_rule_condition_selected)
-	row.target_priority_selected.connect(_on_rule_target_priority_selected)
 	row.action_selected.connect(_on_rule_action_selected)
 	row.move_up_requested.connect(_on_rule_move_up_requested)
 	row.move_down_requested.connect(_on_rule_move_down_requested)
@@ -333,15 +341,11 @@ func _on_rule_enabled_toggled(_index: int, enabled: bool) -> void:
 	_notify_edit("Rule %s." % state)
 
 
-func _on_rule_condition_selected(_index: int, _condition: int) -> void:
+func _on_rule_condition_selected(_index: int, _condition_id: String) -> void:
 	_notify_edit("Condition updated.")
 
 
-func _on_rule_target_priority_selected(_index: int, _priority: int) -> void:
-	_notify_edit("Target priority updated.")
-
-
-func _on_rule_action_selected(_index: int, _action: int) -> void:
+func _on_rule_action_selected(_index: int, _action_id: String) -> void:
 	_notify_edit("Action updated.")
 
 
@@ -377,6 +381,12 @@ func _on_add_rule_pressed() -> void:
 	_notify_edit("Rule added.")
 	_rebuild_rule_rows()
 	_gambit_list.queue_sort()
+
+
+func _on_debug_unlock_all_pressed() -> void:
+	GameSession.unlock_all_conditions()
+	_rebuild_rule_rows()
+	_set_status("Debug: all conditions unlocked.")
 
 
 func _on_enter_dungeon_pressed() -> void:

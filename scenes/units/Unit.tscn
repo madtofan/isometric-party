@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://cnhf28khiaxpk"]
+
+[ext_resource type="Script" uid="uid://116nt7egqvyr" path="res://scripts/unit.gd" id="1_e3b5r"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_gocqw"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nlg77"]
+albedo_color = Color(0.24, 0.55, 0.95, 1)
+roughness = 0.55
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_ty2l4"]
+radius = 0.4
+height = 1.8
+radial_segments = 24
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5uit4"]
+shading_mode = 0
+albedo_color = Color(1, 0.82, 0.25, 1)
+
+[sub_resource type="TorusMesh" id="TorusMesh_e2ob1"]
+inner_radius = 0.55
+outer_radius = 0.7
+rings = 48
+ring_segments = 16
+
+[node name="Unit" type="CharacterBody3D" unique_id=138853527]
+collision_layer = 2
+script = ExtResource("1_e3b5r")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=763384891]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_gocqw")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="." unique_id=1326310349]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+material_override = SubResource("StandardMaterial3D_nlg77")
+mesh = SubResource("CapsuleMesh_ty2l4")
+
+[node name="SelectionRing" type="MeshInstance3D" parent="." unique_id=513285166]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_5uit4")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_e2ob1")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=431832094]
+unique_name_in_owner = true
+path_desired_distance = 0.2
+target_desired_distance = 0.15
+path_height_offset = 0.5
+height = 1.8
+radius = 0.4

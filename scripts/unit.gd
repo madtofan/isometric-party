@@ -17,6 +17,8 @@ var _detection_range: float = 0.0
 var _show_detection_rings: bool = false
 var _selected: bool = false
 var _has_move_target: bool = false
+var _has_direct_input: bool = false
+var _direct_direction: Vector3 = Vector3.ZERO
 
 @onready var _body_mesh: MeshInstance3D = %BodyMesh
 @onready var _selection_ring: MeshInstance3D = %SelectionRing
@@ -35,6 +37,13 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _has_direct_input:
+		velocity = _direct_direction * _move_speed
+		if velocity.length_squared() > 0.0:
+			move_and_slide()
+		else:
+			velocity = Vector3.ZERO
+		return
 	if not _has_move_target:
 		velocity = Vector3.ZERO
 		return
@@ -63,9 +72,9 @@ func is_selected() -> bool:
 	return _selected
 
 
-## Returns true while the unit is travelling toward a move target.
+## Returns true while the unit is travelling toward a target or following direct input.
 func is_moving() -> bool:
-	return _has_move_target
+	return _has_move_target or _has_direct_input
 
 
 ## Returns the current horizontal move speed in meters per second.
@@ -86,8 +95,26 @@ func is_detection_ring_visible() -> bool:
 ## Commands the unit to walk to [param target_position] using its NavigationAgent3D.
 func move_to(target_position: Vector3) -> void:
 	var flat_target := Vector3(target_position.x, global_position.y, target_position.z)
+	_has_direct_input = false
+	_direct_direction = Vector3.ZERO
 	_navigation_agent.target_position = flat_target
 	_has_move_target = true
+
+
+## Drives the unit directly in world space for this frame's stick direction.
+## A zero vector stops direct movement without cancelling a navigation order.
+func set_move_direction(direction: Vector3) -> void:
+	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z)
+	if flat_direction.length_squared() <= MIN_MOVE_DISTANCE_SQUARED:
+		_has_direct_input = false
+		_direct_direction = Vector3.ZERO
+		if not _has_move_target:
+			velocity = Vector3.ZERO
+		return
+	_direct_direction = flat_direction.limit_length(1.0)
+	_has_direct_input = true
+	_has_move_target = false
+	velocity = Vector3.ZERO
 
 
 func _stop_moving() -> void:

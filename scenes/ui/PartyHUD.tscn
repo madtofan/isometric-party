@@ -1,0 +1,138 @@
+[gd_scene format=3 uid="uid://ckyakx2qbmf3k"]
+
+[ext_resource type="Script" path="res://scripts/ui/party_hud.gd" id="1_a33f2"]
+
+[node name="PartyHUD" type="CanvasLayer" unique_id=559153625]
+layer = 5
+script = ExtResource("1_a33f2")
+
+[node name="HUDRoot" type="Control" parent="." unique_id=932543321]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BottomBar" type="PanelContainer" parent="HUDRoot" unique_id=855509672]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -252.0
+offset_top = -136.0
+offset_right = 252.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="HUDRoot/BottomBar" unique_id=441350817]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="Layout" type="VBoxContainer" parent="HUDRoot/BottomBar/Margin" unique_id=63974776]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="SlotRow" type="HBoxContainer" parent="HUDRoot/BottomBar/Margin/Layout" unique_id=994005284]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="PrevBadge" type="Label" parent="HUDRoot/BottomBar/Margin/Layout/SlotRow" unique_id=422710401]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 48)
+layout_mode = 2
+text = "Q"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot1" type="Button" parent="HUDRoot/BottomBar/Margin/Layout/SlotRow" unique_id=2009130254]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 68)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "Unit 1"
+
+[node name="Badge" type="Label" parent="HUDRoot/BottomBar/Margin/Layout/SlotRow/Slot1" unique_id=1471777656]
+layout_mode = 0
+offset_right = 20.0
+offset_bottom = 23.0
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot2" type="Button" parent="HUDRoot/BottomBar/Margin/Layout/SlotRow" unique_id=1149255428]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 68)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "Unit 2"
+
+[node name="Badge" type="Label" parent="HUDRoot/BottomBar/Margin/Layout/SlotRow/Slot2" unique_id=803560434]
+layout_mode = 0
+offset_right = 20.0
+offset_bottom = 23.0
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot3" type="Button" parent="HUDRoot/BottomBar/Margin/Layout/SlotRow" unique_id=1065800978]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 68)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "Unit 3"
+
+[node name="Badge" type="Label" parent="HUDRoot/BottomBar/Margin/Layout/SlotRow/Slot3" unique_id=552047921]
+layout_mode = 0
+offset_right = 20.0
+offset_bottom = 23.0
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot4" type="Button" parent="HUDRoot/BottomBar/Margin/Layout/SlotRow" unique_id=999798016]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 68)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "Unit 4"
+
+[node name="Badge" type="Label" parent="HUDRoot/BottomBar/Margin/Layout/SlotRow/Slot4" unique_id=935794531]
+layout_mode = 0
+offset_right = 20.0
+offset_bottom = 23.0
+text = "4"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextBadge" type="Label" parent="HUDRoot/BottomBar/Margin/Layout/SlotRow" unique_id=1438025690]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 48)
+layout_mode = 2
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HintLabel" type="Label" parent="HUDRoot/BottomBar/Margin/Layout" unique_id=1885465503]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Click ground to move  ·  1-4 / Q E select  ·  F1 tuning"
+horizontal_alignment = 1

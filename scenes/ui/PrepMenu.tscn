@@ -1,0 +1,197 @@
+[gd_scene format=3 uid="uid://bpei61t08et5g"]
+
+[ext_resource type="Script" path="res://scripts/ui/prep_menu.gd" id="1_ojqim"]
+
+[node name="PrepMenu" type="Control" unique_id=2124997127]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_ojqim")
+
+[node name="Background" type="ColorRect" parent="." unique_id=746761025]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.045, 0.06, 0.095, 1)
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=1018962093]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="Layout" type="VBoxContainer" parent="Margin" unique_id=814889470]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Margin/Layout" unique_id=1621289406]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="Margin/Layout/Header" unique_id=1608863516]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 26
+text = "PARTY PREPARATION"
+vertical_alignment = 1
+
+[node name="GoldLabel" type="Label" parent="Margin/Layout/Header" unique_id=558056171]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Gold: 0"
+vertical_alignment = 1
+
+[node name="ShardsLabel" type="Label" parent="Margin/Layout/Header" unique_id=1898760746]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Shards: 0"
+vertical_alignment = 1
+
+[node name="CharacterTabs" type="HBoxContainer" parent="Margin/Layout" unique_id=1160282709]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CharacterTab1" type="Button" parent="Margin/Layout/CharacterTabs" unique_id=1065745790]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Unit 1"
+
+[node name="CharacterTab2" type="Button" parent="Margin/Layout/CharacterTabs" unique_id=1667456036]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Unit 2"
+
+[node name="CharacterTab3" type="Button" parent="Margin/Layout/CharacterTabs" unique_id=442748015]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Unit 3"
+
+[node name="CharacterTab4" type="Button" parent="Margin/Layout/CharacterTabs" unique_id=1515049424]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Unit 4"
+
+[node name="Content" type="HBoxContainer" parent="Margin/Layout" unique_id=1980329526]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="CharacterCard" type="PanelContainer" parent="Margin/Layout/Content" unique_id=69348761]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+
+[node name="CardMargin" type="MarginContainer" parent="Margin/Layout/Content/CharacterCard" unique_id=969738907]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="CardLayout" type="VBoxContainer" parent="Margin/Layout/Content/CharacterCard/CardMargin" unique_id=161444301]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CharacterNameLabel" type="Label" parent="Margin/Layout/Content/CharacterCard/CardMargin/CardLayout" unique_id=1180852248]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Vanguard"
+
+[node name="CharacterStatsLabel" type="Label" parent="Margin/Layout/Content/CharacterCard/CardMargin/CardLayout" unique_id=1453678653]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "HP  120
+ATK  16
+Rules  2"
+
+[node name="CharacterHintLabel" type="Label" parent="Margin/Layout/Content/CharacterCard/CardMargin/CardLayout" unique_id=1031532142]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Choose a party member tab above, then configure the Gambit rules they run automatically in combat. The first matching rule wins."
+autowrap_mode = 3
+
+[node name="GambitPanel" type="PanelContainer" parent="Margin/Layout/Content" unique_id=1177693810]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="GambitMargin" type="MarginContainer" parent="Margin/Layout/Content/GambitPanel" unique_id=1355713506]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="GambitLayout" type="VBoxContainer" parent="Margin/Layout/Content/GambitPanel/GambitMargin" unique_id=1133525135]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GambitHeader" type="Label" parent="Margin/Layout/Content/GambitPanel/GambitMargin/GambitLayout" unique_id=1778523533]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Gambit Rules (top rule fires first)"
+
+[node name="RuleScroll" type="ScrollContainer" parent="Margin/Layout/Content/GambitPanel/GambitMargin/GambitLayout" unique_id=51017937]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="GambitList" type="VBoxContainer" parent="Margin/Layout/Content/GambitPanel/GambitMargin/GambitLayout/RuleScroll" unique_id=1237604247]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="AddRuleButton" type="Button" parent="Margin/Layout/Content/GambitPanel/GambitMargin/GambitLayout" unique_id=1542623380]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "+ Add Rule"
+
+[node name="Footer" type="HBoxContainer" parent="Margin/Layout" unique_id=102419830]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StatusLabel" type="Label" parent="Margin/Layout/Footer" unique_id=1941968207]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Edits lock in when you enter the dungeon."
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="EnterDungeonButton" type="Button" parent="Margin/Layout/Footer" unique_id=913780962]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 56)
+layout_mode = 2
+text = "Enter Dungeon"

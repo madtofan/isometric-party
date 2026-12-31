@@ -63,6 +63,10 @@ var _formation_has_command: bool = false
 var _formation_command_position: Vector3 = Vector3.ZERO
 var _formation_move_active: bool = false
 var _facing_direction: Vector3 = DEFAULT_FACING_DIRECTION
+var _unit_id: String = ""
+var _display_name: String = ""
+var _max_hp: int = 0
+var _attack_power: int = 0
 var _attack_pulse_count: int = 0
 var _attack_tween: Tween = null
 var _detection_sphere: SphereShape3D = null
@@ -133,6 +137,37 @@ func _physics_process(_delta: float) -> void:
 	velocity = direction.normalized() * _move_speed
 	_update_facing(direction)
 	move_and_slide()
+
+
+## Applies a locked [UnitLoadout], updating identity, stats, and Gambit rules.
+func apply_loadout(loadout: UnitLoadout) -> void:
+	if loadout == null:
+		return
+	_unit_id = loadout.unit_id
+	_display_name = loadout.display_name
+	_max_hp = loadout.max_hp
+	_attack_power = loadout.attack_power
+	gambit_profile = loadout.gambit_profile
+
+
+## Returns the stable loadout identifier applied to this unit.
+func get_unit_id() -> String:
+	return _unit_id
+
+
+## Returns the display name applied to this unit.
+func get_display_name() -> String:
+	return _display_name
+
+
+## Returns the maximum HP applied to this unit.
+func get_max_hp() -> int:
+	return _max_hp
+
+
+## Returns the attack power applied to this unit.
+func get_attack_power() -> int:
+	return _attack_power
 
 
 ## Shows or hides the ground ring that marks this unit as the active party member.

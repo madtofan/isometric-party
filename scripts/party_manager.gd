@@ -46,6 +46,7 @@ func _ready() -> void:
 	_regroup_cooldown = TuningRegistry.get_float(REGROUP_COOLDOWN_KEY)
 	if not TuningRegistry.value_changed.is_connected(_on_tuning_value_changed):
 		TuningRegistry.value_changed.connect(_on_tuning_value_changed)
+	_apply_party_loadouts()
 	_connect_units()
 	_connect_input_router()
 	InputRouter.configure_party(_units.size(), 0)
@@ -181,6 +182,17 @@ func _connect_input_router() -> void:
 		InputRouter.directional_move.connect(_on_directional_move)
 	if not InputRouter.party_regroup_requested.is_connected(_on_party_regroup_requested):
 		InputRouter.party_regroup_requested.connect(_on_party_regroup_requested)
+
+
+func _apply_party_loadouts() -> void:
+	var loadouts: Array[UnitLoadout] = GameSession.get_locked_loadouts()
+	for index: int in _units.size():
+		if index >= loadouts.size():
+			break
+		var loadout: UnitLoadout = loadouts[index]
+		if loadout == null:
+			continue
+		_units[index].apply_loadout(loadout)
 
 
 func _connect_units() -> void:

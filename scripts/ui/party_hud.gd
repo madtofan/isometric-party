@@ -29,6 +29,9 @@ const COMBAT_TEXT_COLOR: Color = Color(1.0, 0.88, 0.84, 1.0)
 const REGROUP_BG_COLOR: Color = Color(0.16, 0.24, 0.36, 0.96)
 const REGROUP_HOVER_COLOR: Color = Color(0.22, 0.32, 0.47, 0.98)
 const REGROUP_BORDER_COLOR: Color = Color(0.52, 0.7, 0.94, 0.95)
+const RETREAT_BG_COLOR: Color = Color(0.3, 0.16, 0.16, 0.96)
+const RETREAT_HOVER_COLOR: Color = Color(0.42, 0.22, 0.2, 0.98)
+const RETREAT_BORDER_COLOR: Color = Color(0.92, 0.58, 0.48, 0.95)
 
 var _active_index: int = 0
 var _party_manager: PartyManager = null
@@ -42,6 +45,7 @@ var _badges: Array[Label] = []
 @onready var _next_badge: Label = %NextBadge
 @onready var _hint_label: Label = %HintLabel
 @onready var _regroup_button: Button = %RegroupButton
+@onready var _retreat_button: Button = %RetreatButton
 
 
 func _ready() -> void:
@@ -56,6 +60,7 @@ func _ready() -> void:
 	_apply_static_style()
 	_connect_slots()
 	_connect_regroup_button()
+	_connect_retreat_button()
 	_connect_input_router()
 	_connect_party_manager()
 	_active_index = clampi(_active_index, 0, SLOT_COUNT - 1)
@@ -125,6 +130,11 @@ func get_regroup_button() -> Button:
 	return _regroup_button
 
 
+## Returns the touch-friendly button that exits to the Prep Menu.
+func get_retreat_button() -> Button:
+	return _retreat_button
+
+
 func _connect_slots() -> void:
 	for index: int in _slot_buttons.size():
 		var button: Button = _slot_buttons[index]
@@ -139,6 +149,13 @@ func _connect_regroup_button() -> void:
 	_regroup_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	if not _regroup_button.pressed.is_connected(_on_regroup_pressed):
 		_regroup_button.pressed.connect(_on_regroup_pressed)
+
+
+func _connect_retreat_button() -> void:
+	_retreat_button.focus_mode = Control.FOCUS_NONE
+	_retreat_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	if not _retreat_button.pressed.is_connected(_on_retreat_pressed):
+		_retreat_button.pressed.connect(_on_retreat_pressed)
 
 
 func _connect_input_router() -> void:
@@ -168,6 +185,10 @@ func _on_slot_pressed(index: int) -> void:
 
 func _on_regroup_pressed() -> void:
 	InputRouter.request_party_regroup()
+
+
+func _on_retreat_pressed() -> void:
+	GameSession.return_to_prep()
 
 
 func _on_unit_selected(index: int) -> void:
@@ -304,6 +325,26 @@ func _apply_static_style() -> void:
 	_regroup_button.add_theme_color_override("font_color", Color.WHITE)
 	_regroup_button.add_theme_color_override("font_hover_color", Color.WHITE)
 	_regroup_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	_retreat_button.add_theme_stylebox_override(
+		"normal", _make_retreat_style(RETREAT_BG_COLOR)
+	)
+	_retreat_button.add_theme_stylebox_override(
+		"hover", _make_retreat_style(RETREAT_HOVER_COLOR)
+	)
+	_retreat_button.add_theme_stylebox_override(
+		"pressed", _make_retreat_style(RETREAT_HOVER_COLOR.darkened(0.15))
+	)
+	_retreat_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_retreat_button.add_theme_font_size_override("font_size", 15)
+	_retreat_button.add_theme_color_override("font_color", Color.WHITE)
+	_retreat_button.add_theme_color_override("font_hover_color", Color.WHITE)
+	_retreat_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+
+
+func _make_retreat_style(bg_color: Color) -> StyleBoxFlat:
+	var style: StyleBoxFlat = _make_regroup_style(bg_color)
+	style.border_color = RETREAT_BORDER_COLOR
+	return style
 
 
 func _make_regroup_style(bg_color: Color) -> StyleBoxFlat:

@@ -35,3 +35,13 @@ func matches(has_enemy_in_detection_range: bool, is_idle: bool) -> bool:
 		ConditionType.SELF_IDLE:
 			return is_idle
 	return false
+
+
+## Returns an independent copy of this rule.
+func duplicate_rule() -> GambitRule:
+	var copy: GambitRule = GambitRule.new()
+	copy.enabled = enabled
+	copy.condition = condition
+	copy.target_priority = target_priority
+	copy.action = action
+	return copy

@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://cnhf28khiaxpk" path="res://scenes/units/Unit.tscn" id="2_rvslj"]
 [ext_resource type="PackedScene" uid="uid://evle2pj586ku" path="res://scenes/ui/TuningDashboard.tscn" id="3_0bbpv"]
 [ext_resource type="PackedScene" uid="uid://ckyakx2qbmf3k" path="res://scenes/ui/PartyHUD.tscn" id="4_rarhs"]
+[ext_resource type="PackedScene" uid="uid://bnbnebumy0402" path="res://scenes/units/EnemyDummy.tscn" id="5_vcsgt"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rvslj"]
 sky_top_color = Color(0.2, 0.3, 0.44, 1)
@@ -176,3 +177,8 @@ body_color = Color(0.66, 0.42, 0.92, 1)
 [node name="TuningDashboard" parent="." unique_id=1826440981 instance=ExtResource("3_0bbpv")]
 
 [node name="PartyHUD" parent="." unique_id=559153625 instance=ExtResource("4_rarhs")]
+
+[node name="Enemies" type="Node3D" parent="." unique_id=1225969069]
+
+[node name="EnemyDummy" parent="Enemies" unique_id=1218932314 instance=ExtResource("5_vcsgt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -14)

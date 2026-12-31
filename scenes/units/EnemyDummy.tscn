@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://bnbnebumy0402"]
+
+[ext_resource type="Script" uid="uid://b4atw5iiuahc3" path="res://scripts/units/enemy_dummy.gd" id="1_jw50h"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_oqr5o"]
+radius = 0.45
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f8frn"]
+albedo_color = Color(0.86, 0.14, 0.11, 1)
+roughness = 0.5
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_7kd7m"]
+radius = 0.45
+height = 1.8
+radial_segments = 24
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ydk1t"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.95, 0.22, 0.18, 0.55)
+
+[sub_resource type="TorusMesh" id="TorusMesh_b2i6p"]
+inner_radius = 0.62
+outer_radius = 0.82
+rings = 48
+ring_segments = 12
+
+[node name="EnemyDummy" type="CharacterBody3D" unique_id=1218932314 groups=["enemies"]]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("1_jw50h")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1819846269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_oqr5o")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="." unique_id=116834653]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+material_override = SubResource("StandardMaterial3D_f8frn")
+mesh = SubResource("CapsuleMesh_7kd7m")
+
+[node name="BaseRing" type="MeshInstance3D" parent="." unique_id=582494180]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+material_override = SubResource("StandardMaterial3D_ydk1t")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_b2i6p")
+
+[node name="NameLabel" type="Label3D" parent="." unique_id=627910785]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+pixel_size = 0.0075
+billboard = 1
+modulate = Color(1, 0.42, 0.36, 1)
+text = "ENEMY DUMMY"
+font_size = 48
+outline_size = 8

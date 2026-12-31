@@ -66,7 +66,7 @@ func test_world_has_ground_obstacles_baked_navmesh_and_isometric_camera() -> voi
 	assert_not_null(_main.get_node_or_null("TuningDashboard"))
 
 
-func test_gamepad_stick_moves_only_active_unit() -> void:
+func test_gamepad_stick_moves_active_unit_and_followers_track() -> void:
 	_main.select_unit(0)
 	var start_positions: Array[Vector3] = []
 	for unit: Unit in _units:
@@ -79,11 +79,14 @@ func test_gamepad_stick_moves_only_active_unit() -> void:
 		"active unit should move with the left stick"
 	)
 	for index: int in [1, 2, 3]:
-		assert_almost_eq(
+		assert_gt(
 			_units[index].global_position.distance_to(start_positions[index]),
-			0.0,
-			0.001,
-			"unselected unit %d stays put" % (index + 1)
+			0.2,
+			"unselected unit %d follows the active unit" % (index + 1)
+		)
+		assert_true(
+			_units[index].is_following_formation(),
+			"unselected unit %d is in formation" % (index + 1)
 		)
 
 	_send_stick(Vector2.ZERO)
@@ -95,7 +98,7 @@ func test_gamepad_stick_moves_only_active_unit() -> void:
 		_units[0].global_position.distance_to(stopped_position),
 		0.0,
 		0.001,
-		"released stick leaves unit stationary"
+		"released stick leaves active unit stationary"
 	)
 
 
@@ -111,7 +114,8 @@ func test_switching_units_with_cycle_actions_keeps_direct_move_on_new_active() -
 	_main._unhandled_input(e_event)
 	assert_eq(_main.get_active_index(), 1, "E cycles to the next unit")
 	await _wait_physics_frames(2)
-	assert_false(_units[0].is_moving(), "deselected unit stops taking direct input")
+	assert_false(_units[0].is_manual_override_active(), "deselected unit stops taking direct input")
+	assert_true(_units[0].is_following_formation(), "deselected unit falls into formation")
 	var new_active_start: Vector3 = _units[1].global_position
 	await _wait_physics_frames(15)
 	assert_gt(

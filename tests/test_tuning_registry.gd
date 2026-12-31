@@ -12,6 +12,9 @@ const EXPECTED_STARTER_VALUES: Dictionary = {
 	"unit.detection_range": 10.0,
 	"unit.attack_range": 1.8,
 	"ai.gambit_tick_interval": 0.2,
+	"party.follow_distance": 2.5,
+	"party.formation_spacing": 1.8,
+	"combat.disengage_delay": 2.0,
 }
 
 
@@ -100,6 +103,18 @@ func test_set_value_clamps_numeric_values_to_schema_bounds() -> void:
 	assert_almost_eq(TuningRegistry.get_float("ai.gambit_tick_interval"), 0.05, 0.0001)
 	TuningRegistry.set_value("ai.gambit_tick_interval", 10.0)
 	assert_almost_eq(TuningRegistry.get_float("ai.gambit_tick_interval"), 1.0, 0.0001)
+	TuningRegistry.set_value("party.follow_distance", 0.0)
+	assert_almost_eq(TuningRegistry.get_float("party.follow_distance"), 1.0, 0.0001)
+	TuningRegistry.set_value("party.follow_distance", 99.0)
+	assert_almost_eq(TuningRegistry.get_float("party.follow_distance"), 8.0, 0.0001)
+	TuningRegistry.set_value("party.formation_spacing", 0.0)
+	assert_almost_eq(TuningRegistry.get_float("party.formation_spacing"), 0.8, 0.0001)
+	TuningRegistry.set_value("party.formation_spacing", 99.0)
+	assert_almost_eq(TuningRegistry.get_float("party.formation_spacing"), 5.0, 0.0001)
+	TuningRegistry.set_value("combat.disengage_delay", 0.0)
+	assert_almost_eq(TuningRegistry.get_float("combat.disengage_delay"), 0.5, 0.0001)
+	TuningRegistry.set_value("combat.disengage_delay", 99.0)
+	assert_almost_eq(TuningRegistry.get_float("combat.disengage_delay"), 10.0, 0.0001)
 
 
 func test_value_changed_signal_reports_key_and_clamped_value() -> void:

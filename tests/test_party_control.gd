@@ -48,7 +48,7 @@ func test_key_actions_switch_active_unit_and_ring() -> void:
 			assert_eq(ring.visible, other == index, "unit %d ring visible" % (other + 1))
 
 
-func test_click_moves_only_selected_unit() -> void:
+func test_click_moves_selected_unit_and_followers_form_up() -> void:
 	_main.select_unit(2)
 	var start_positions: Array[Vector3] = []
 	for unit in _units:
@@ -61,12 +61,16 @@ func test_click_moves_only_selected_unit() -> void:
 		"selected unit should have moved"
 	)
 	for index in [0, 1, 3]:
-		assert_almost_eq(
+		assert_gt(
 			_units[index].global_position.distance_to(start_positions[index]),
-			0.0,
-			0.001,
-			"unselected unit %d should stay put" % (index + 1)
+			0.25,
+			"unselected unit %d should follow the active unit" % (index + 1)
 		)
+		assert_true(
+			_units[index].is_following_formation(),
+			"unselected unit %d uses a formation slot in EXPLORATION" % (index + 1)
+		)
+	assert_false(_units[2].is_following_formation(), "active unit does not follow formation")
 
 
 func test_selected_unit_walks_to_clicked_point_and_stops() -> void:
@@ -82,24 +86,38 @@ func test_selected_unit_walks_to_clicked_point_and_stops() -> void:
 	assert_almost_eq(unit.velocity.length(), 0.0, 0.001, "unit should have zero velocity")
 
 
-func test_deselected_unit_finishes_its_own_move() -> void:
+func test_deselected_unit_cancels_order_and_follows_new_active() -> void:
 	_main.select_unit(0)
 	var target: Vector3 = Vector3(-8.0, 0.0, -4.0)
 	assert_true(_click_ground(target), "click raycast should hit the ground")
 	_main.select_unit(1)
+	var new_active_position: Vector3 = _units[1].global_position
 	await _wait_physics_frames(150)
 	var first_unit: Unit = _units[0]
-	var offset := first_unit.global_position - target
-	var flat_distance: float = Vector2(offset.x, offset.z).length()
+	var formation_target: Vector3 = first_unit.get_formation_target_position()
 	assert_false(first_unit.is_selected(), "unit 1 is no longer selected")
-	assert_false(first_unit.is_moving(), "unit 1 should finish its own move")
-	assert_lt(flat_distance, 0.25, "unit 1 should arrive near its target")
+	assert_true(first_unit.is_following_formation(), "unit 1 follows the new active unit")
+	assert_lt(
+		_flat_distance(first_unit.global_position, formation_target),
+		0.3,
+		"unit 1 settles into its formation slot"
+	)
+	assert_gt(
+		_flat_distance(first_unit.global_position, target),
+		2.0,
+		"unit 1 does not continue its cancelled manual order"
+	)
 	assert_almost_eq(
-		_units[1].global_position.distance_to(Vector3(-1.5, 0.0, 2.0)),
+		_units[1].global_position.distance_to(new_active_position),
 		0.0,
 		0.001,
 		"newly selected unit 2 should not inherit the move order"
 	)
+
+
+func _flat_distance(from: Vector3, to: Vector3) -> float:
+	var offset: Vector3 = to - from
+	return Vector2(offset.x, offset.z).length()
 
 
 func _click_ground(world_point: Vector3) -> bool:

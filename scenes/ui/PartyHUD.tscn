@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ckyakx2qbmf3k"]
 
-[ext_resource type="Script" path="res://scripts/ui/party_hud.gd" id="1_a33f2"]
+[ext_resource type="Script" uid="uid://dh1cu4jcms12v" path="res://scripts/ui/party_hud.gd" id="1_a33f2"]
 
 [node name="PartyHUD" type="CanvasLayer" unique_id=559153625]
 layer = 5
@@ -24,7 +24,7 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -252.0
-offset_top = -136.0
+offset_top = -172.0
 offset_right = 252.0
 offset_bottom = -16.0
 grow_horizontal = 2
@@ -42,6 +42,14 @@ theme_override_constants/margin_bottom = 10
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
+
+[node name="ModeBadge" type="Label" parent="HUDRoot/BottomBar/Margin/Layout" unique_id=39826473]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+text = "EXPLORATION"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="SlotRow" type="HBoxContainer" parent="HUDRoot/BottomBar/Margin/Layout" unique_id=994005284]
 unique_name_in_owner = true

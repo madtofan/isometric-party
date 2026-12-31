@@ -140,22 +140,31 @@ func test_enemy_dummy_is_distinct_red_on_enemies_layer_and_out_of_range() -> voi
 		)
 
 
-func test_units_stay_idle_while_enemy_is_outside_detection_range() -> void:
-	var start_positions: Array[Vector3] = []
-	for unit: Unit in _units:
-		start_positions.append(unit.global_position)
+func test_party_stays_in_exploration_and_holds_gambits_while_enemy_is_outside_range() -> void:
+	var start_position: Vector3 = _units[0].global_position
 	await _wait_physics_frames(30)
+	assert_eq(
+		_main.get_party_mode(),
+		PartyManager.PartyMode.EXPLORATION,
+		"no detection keeps the party in EXPLORATION"
+	)
 	for index: int in _units.size():
 		var unit: Unit = _units[index]
 		assert_false(unit.is_gambit_move_active(), "unit %d should not chase" % (index + 1))
 		assert_null(unit.get_gambit_target())
 		assert_eq(unit.get_attack_pulse_count(), 0)
-		assert_almost_eq(
-			unit.global_position.distance_to(start_positions[index]),
-			0.0,
-			0.001,
-			"unit %d should hold position" % (index + 1)
-		)
+		if index == 0:
+			assert_almost_eq(
+				unit.global_position.distance_to(start_position),
+				0.0,
+				0.001,
+				"active unit holds position"
+			)
+		else:
+			assert_true(
+				unit.is_following_formation(),
+				"unselected unit %d follows formation" % (index + 1)
+			)
 
 
 func test_raising_detection_range_triggers_autonomous_engage_and_attack() -> void:

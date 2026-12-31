@@ -1,19 +1,27 @@
 class_name Unit
 extends CharacterBody3D
 ## One party member. Walks to targets on the navigation mesh, shows a
-## selection ring while it is the active unit, and runs its [GambitProfile] on
-## a tunable timer so idle and unselected units act on their own.
+## selection ring while it is the active unit, follows the active unit in
+## formation during EXPLORATION, and runs its [GambitProfile] against the
+## party's detected enemies during COMBAT.
 ##
 ## Manual move orders (click/tap destinations and direct stick steering) pause
 ## the Gambit runner until the unit arrives.
 
+signal combat_gambit_activated(target: Node3D)
+
 const MIN_MOVE_DISTANCE_SQUARED: float = 0.0001
 const MIN_GAMBIT_TICK_INTERVAL: float = 0.01
 const ENEMIES_GROUP: StringName = &"enemies"
+const PARTY_MANAGER_GROUP: StringName = &"party_manager"
 ## Physics layer 3 ("enemies") bitmask, matched by the DetectionArea sphere.
 const ENEMIES_COLLISION_MASK: int = 4
 const ATTACK_PULSE_DURATION: float = 0.18
 const ATTACK_PULSE_SCALE: Vector3 = Vector3(1.28, 0.82, 1.28)
+const DEFAULT_FACING_DIRECTION: Vector3 = Vector3(0.0, 0.0, -1.0)
+const FORMATION_TARGET_UPDATE_DISTANCE: float = 0.05
+const PARTY_MODE_EXPLORATION: int = 0
+const PARTY_MODE_COMBAT: int = 1
 const DEFAULT_GAMBIT_PROFILE: GambitProfile = preload(
 	"res://resources/gambits/default_profile.tres"
 )
@@ -21,6 +29,8 @@ const MOVE_SPEED_KEY: String = "unit.move_speed"
 const DETECTION_RANGE_KEY: String = "unit.detection_range"
 const ATTACK_RANGE_KEY: String = "unit.attack_range"
 const GAMBIT_TICK_INTERVAL_KEY: String = "ai.gambit_tick_interval"
+const FOLLOW_DISTANCE_KEY: String = "party.follow_distance"
+const FORMATION_SPACING_KEY: String = "party.formation_spacing"
 const SHOW_DETECTION_RINGS_KEY: String = "debug.show_detection_rings"
 
 ## Color applied to the body capsule material at runtime.
@@ -32,14 +42,24 @@ var _move_speed: float = 0.0
 var _detection_range: float = 0.0
 var _attack_range: float = 0.0
 var _gambit_tick_interval: float = 0.0
+var _follow_distance: float = 0.0
+var _formation_spacing: float = 0.0
 var _show_detection_rings: bool = false
 var _selected: bool = false
+var _party_mode: int = PARTY_MODE_EXPLORATION
 var _has_move_target: bool = false
 var _has_direct_input: bool = false
 var _direct_direction: Vector3 = Vector3.ZERO
 var _manual_override: bool = false
 var _gambit_move_active: bool = false
 var _gambit_target: Node3D = null
+var _formation_active: bool = false
+var _formation_leader: Unit = null
+var _formation_slot_index: int = 0
+var _formation_has_command: bool = false
+var _formation_command_position: Vector3 = Vector3.ZERO
+var _formation_move_active: bool = false
+var _facing_direction: Vector3 = DEFAULT_FACING_DIRECTION
 var _attack_pulse_count: int = 0
 var _attack_tween: Tween = null
 var _detection_sphere: SphereShape3D = null
@@ -58,6 +78,8 @@ func _ready() -> void:
 	_detection_range = TuningRegistry.get_float(DETECTION_RANGE_KEY)
 	_attack_range = TuningRegistry.get_float(ATTACK_RANGE_KEY)
 	_gambit_tick_interval = TuningRegistry.get_float(GAMBIT_TICK_INTERVAL_KEY)
+	_follow_distance = TuningRegistry.get_float(FOLLOW_DISTANCE_KEY)
+	_formation_spacing = TuningRegistry.get_float(FORMATION_SPACING_KEY)
 	_show_detection_rings = TuningRegistry.get_bool(SHOW_DETECTION_RINGS_KEY)
 	TuningRegistry.value_changed.connect(_on_tuning_value_changed)
 	_apply_body_color()
@@ -72,17 +94,28 @@ func _physics_process(_delta: float) -> void:
 	if _has_direct_input:
 		velocity = _direct_direction * _move_speed
 		if velocity.length_squared() > 0.0:
+			_update_facing(_direct_direction)
 			move_and_slide()
 		else:
 			velocity = Vector3.ZERO
 		return
+	if _formation_active:
+		_update_formation_following()
 	if not _has_move_target:
 		velocity = Vector3.ZERO
 		return
 	if _gambit_move_active and _should_stop_gambit_chase():
 		_stop_gambit_movement()
 		return
-	if _navigation_agent.is_navigation_finished():
+	if _formation_move_active:
+		if not _is_formation_leader_moving():
+			if _navigation_agent.is_navigation_finished() or (
+				_flat_distance_to(_formation_command_position)
+				<= _navigation_agent.target_desired_distance
+			):
+				_stop_formation_movement()
+				return
+	elif _navigation_agent.is_navigation_finished():
 		_stop_moving()
 		return
 	var next_position: Vector3 = _navigation_agent.get_next_path_position()
@@ -92,6 +125,7 @@ func _physics_process(_delta: float) -> void:
 		velocity = Vector3.ZERO
 		return
 	velocity = direction.normalized() * _move_speed
+	_update_facing(direction)
 	move_and_slide()
 
 
@@ -100,6 +134,8 @@ func set_selected(selected: bool) -> void:
 	_selected = selected
 	if _selection_ring != null:
 		_selection_ring.visible = selected
+	if selected:
+		_clear_formation_following()
 
 
 ## Returns true while this unit is the active party member.
@@ -139,6 +175,8 @@ func get_gambit_tick_interval() -> float:
 	return _gambit_tick_interval
 
 
+## Returns the current formation follow distance in meters.
+## Returns the current formation lateral spacing in meters.
 ## Returns true while the debug detection ring is visible.
 func is_detection_ring_visible() -> bool:
 	return _detection_ring != null and _detection_ring.visible
@@ -154,6 +192,34 @@ func is_gambit_move_active() -> bool:
 	return _gambit_move_active
 
 
+## Returns true while the unit is assigned to a formation slot in EXPLORATION.
+func is_following_formation() -> bool:
+	return (
+		_formation_active
+		and _formation_leader != null
+		and is_instance_valid(_formation_leader)
+		and _party_mode == PARTY_MODE_EXPLORATION
+		and not _selected
+	)
+
+
+## Returns the distinct formation slot index assigned to this unit.
+func get_formation_slot_index() -> int:
+	return _formation_slot_index
+
+
+## Returns the world position of this unit's formation slot while following.
+func get_formation_target_position() -> Vector3:
+	if not is_following_formation():
+		return global_position
+	return _get_formation_slot_world_position()
+
+
+## Returns the horizontal facing direction used to orient formation slots.
+func _get_facing_direction() -> Vector3:
+	return _facing_direction
+
+
 ## Returns the enemy currently pursued or attacked by the Gambit runner, if any.
 func get_gambit_target() -> Node3D:
 	if _gambit_target == null or not is_instance_valid(_gambit_target):
@@ -166,6 +232,21 @@ func get_attack_pulse_count() -> int:
 	return _attack_pulse_count
 
 
+## Returns living enemies currently inside this unit's own detection range.
+func get_detected_enemies() -> Array[Node3D]:
+	var detected: Array[Node3D] = []
+	for node: Node in get_tree().get_nodes_in_group(ENEMIES_GROUP):
+		if not (node is Node3D):
+			continue
+		var body: Node3D = node as Node3D
+		if not _is_living_enemy(body):
+			continue
+		if _flat_distance_to(body.global_position) > _detection_range:
+			continue
+		detected.append(body)
+	return detected
+
+
 ## Commands the unit to walk to [param target_position] as a manual move order.
 ## Gambits stay paused until the unit reaches the destination.
 func move_to(target_position: Vector3) -> void:
@@ -174,6 +255,7 @@ func move_to(target_position: Vector3) -> void:
 	_direct_direction = Vector3.ZERO
 	_manual_override = true
 	_gambit_move_active = false
+	_formation_move_active = false
 	_gambit_target = null
 	_navigation_agent.target_position = flat_target
 	_has_move_target = true
@@ -193,10 +275,59 @@ func set_move_direction(direction: Vector3) -> void:
 	_has_direct_input = true
 	_has_move_target = false
 	_gambit_move_active = false
+	_formation_move_active = false
 	_manual_override = false
 	_gambit_target = null
 	_navigation_agent.target_position = global_position
 	velocity = Vector3.ZERO
+
+
+## Cancels any pending manual move order and direct steering on this unit.
+func _cancel_manual_order() -> void:
+	_has_direct_input = false
+	_direct_direction = Vector3.ZERO
+	_manual_override = false
+	if _has_move_target and not _gambit_move_active and not _formation_move_active:
+		_has_move_target = false
+		velocity = Vector3.ZERO
+		_navigation_agent.target_position = global_position
+
+
+## Applies the party-wide mode without directly referencing PartyManager.
+func set_party_mode(mode: int) -> void:
+	if _party_mode == mode:
+		return
+	_party_mode = mode
+	if _party_mode == PARTY_MODE_COMBAT:
+		_clear_formation_following()
+		if not _selected:
+			_evaluate_gambits()
+		elif not is_manual_override_active() and not is_moving():
+			_evaluate_gambits()
+	else:
+		_clear_formation_following()
+		_release_gambit_control()
+		_gambit_target = null
+
+
+## Assigns this unselected unit a follow slot behind [param leader].
+func _assign_formation_follower(leader: Unit, slot_index: int) -> void:
+	if _selected or _party_mode != PARTY_MODE_EXPLORATION or leader == null:
+		_clear_formation_following()
+		return
+	_formation_active = true
+	_formation_leader = leader
+	_formation_slot_index = slot_index
+	_formation_has_command = false
+
+
+## Clears any active formation-following assignment and movement.
+func _clear_formation_following() -> void:
+	_formation_active = false
+	_formation_leader = null
+	_formation_has_command = false
+	if _formation_move_active:
+		_stop_formation_movement()
 
 
 func _on_gambit_timer_timeout() -> void:
@@ -204,9 +335,11 @@ func _on_gambit_timer_timeout() -> void:
 
 
 func _evaluate_gambits() -> void:
-	if is_manual_override_active():
+	if _party_mode != PARTY_MODE_COMBAT:
 		return
-	var detected_enemies: Array[Node3D] = _get_detected_enemies()
+	if _formation_active or is_manual_override_active():
+		return
+	var detected_enemies: Array[Node3D] = _get_combat_enemies()
 	var has_enemy_in_range: bool = not detected_enemies.is_empty()
 	var is_idle: bool = not is_moving()
 	var matched_rule: GambitRule = null
@@ -229,6 +362,7 @@ func _run_engage_and_attack(rule: GambitRule, detected_enemies: Array[Node3D]) -
 		return
 	var target_changed: bool = _gambit_target != target
 	_gambit_target = target
+	combat_gambit_activated.emit(target)
 	if _flat_distance_to(target.global_position) <= _attack_range:
 		if _gambit_move_active:
 			_stop_gambit_movement()
@@ -236,6 +370,24 @@ func _run_engage_and_attack(rule: GambitRule, detected_enemies: Array[Node3D]) -
 		return
 	if not _gambit_move_active or target_changed:
 		_start_gambit_move(target.global_position)
+
+
+func _get_combat_enemies() -> Array[Node3D]:
+	var party_node: Node = get_tree().get_first_node_in_group(PARTY_MANAGER_GROUP)
+	if party_node != null and party_node.has_method("get_party_mode"):
+		var party_mode: int = int(party_node.call("get_party_mode"))
+		if party_mode == PARTY_MODE_COMBAT and party_node.has_method("get_detected_enemies"):
+			var shared_enemies: Array[Node3D] = []
+			var raw: Variant = party_node.call("get_detected_enemies")
+			if raw is Array:
+				var items: Array = raw as Array
+				for item: Variant in items:
+					if item is Node3D:
+						var enemy: Node3D = item as Node3D
+						if _is_living_enemy(enemy):
+							shared_enemies.append(enemy)
+			return shared_enemies
+	return get_detected_enemies()
 
 
 func _hold_position() -> void:
@@ -267,6 +419,8 @@ func _select_enemy_target(
 			var nearest_enemy: Node3D = null
 			var nearest_distance: float = INF
 			for enemy: Node3D in detected_enemies:
+				if not _is_living_enemy(enemy):
+					continue
 				var distance: float = _flat_distance_to(enemy.global_position)
 				if distance < nearest_distance:
 					nearest_distance = distance
@@ -275,17 +429,87 @@ func _select_enemy_target(
 	return null
 
 
-func _get_detected_enemies() -> Array[Node3D]:
-	var detected: Array[Node3D] = []
-	if _detection_area == null:
-		return detected
-	for body: Node3D in _detection_area.get_overlapping_bodies():
-		if not body.is_in_group(ENEMIES_GROUP):
-			continue
-		if _flat_distance_to(body.global_position) > _detection_range:
-			continue
-		detected.append(body)
-	return detected
+func _is_living_enemy(body: Node3D) -> bool:
+	if body == null or not is_instance_valid(body):
+		return false
+	if not body.is_inside_tree() or body.is_queued_for_deletion():
+		return false
+	if not body.is_in_group(ENEMIES_GROUP):
+		return false
+	if body.has_method("is_alive"):
+		return bool(body.call("is_alive"))
+	return true
+
+
+func _update_formation_following() -> void:
+	if not is_following_formation():
+		return
+	var target_position: Vector3 = _get_formation_slot_world_position()
+	var leader_moving: bool = _is_formation_leader_moving()
+	var arrival_distance: float = _navigation_agent.target_desired_distance
+	if not leader_moving and _flat_distance_to(target_position) <= arrival_distance:
+		if _formation_move_active:
+			_stop_formation_movement()
+		_formation_has_command = false
+		return
+	var should_update: bool = not _formation_has_command
+	if leader_moving:
+		should_update = true
+	elif (
+		_formation_command_position.distance_squared_to(target_position)
+		> FORMATION_TARGET_UPDATE_DISTANCE * FORMATION_TARGET_UPDATE_DISTANCE
+	):
+		should_update = true
+	if not should_update:
+		return
+	_formation_command_position = target_position
+	_formation_has_command = true
+	_navigation_agent.target_position = target_position
+	_has_move_target = true
+	_gambit_move_active = false
+	_manual_override = false
+	_formation_move_active = true
+
+
+func _get_formation_slot_world_position() -> Vector3:
+	if _formation_leader == null or not is_instance_valid(_formation_leader):
+		return global_position
+	var forward: Vector3 = _formation_leader._get_facing_direction()
+	forward.y = 0.0
+	if forward.length_squared() <= MIN_MOVE_DISTANCE_SQUARED:
+		forward = DEFAULT_FACING_DIRECTION
+	forward = forward.normalized()
+	var right: Vector3 = forward.cross(Vector3.UP).normalized()
+	var lateral_multiplier: float = _formation_lateral_multiplier(_formation_slot_index)
+	var leader_position: Vector3 = _formation_leader.global_position
+	var slot_position: Vector3 = (
+		leader_position
+		- forward * _follow_distance
+		+ right * (_formation_spacing * lateral_multiplier)
+	)
+	slot_position.y = leader_position.y
+	return slot_position
+
+
+func _formation_lateral_multiplier(slot_index: int) -> float:
+	if slot_index <= 0:
+		return 0.0
+	var offset_index: int = (slot_index + 1) >> 1
+	if slot_index % 2 == 1:
+		return -float(offset_index)
+	return float(offset_index)
+
+
+func _is_formation_leader_moving() -> bool:
+	if _formation_leader == null or not is_instance_valid(_formation_leader):
+		return false
+	return _formation_leader.is_moving()
+
+
+func _update_facing(direction: Vector3) -> void:
+	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z)
+	if flat_direction.length_squared() > MIN_MOVE_DISTANCE_SQUARED:
+		_facing_direction = flat_direction.normalized()
 
 
 func _should_stop_gambit_chase() -> bool:
@@ -316,6 +540,7 @@ func _play_attack_pulse() -> void:
 func _stop_moving() -> void:
 	_has_move_target = false
 	_gambit_move_active = false
+	_formation_move_active = false
 	_manual_override = false
 	velocity = Vector3.ZERO
 
@@ -323,6 +548,14 @@ func _stop_moving() -> void:
 func _stop_gambit_movement() -> void:
 	_has_move_target = false
 	_gambit_move_active = false
+	velocity = Vector3.ZERO
+	_navigation_agent.target_position = global_position
+
+
+func _stop_formation_movement() -> void:
+	_has_move_target = false
+	_formation_move_active = false
+	_formation_has_command = false
 	velocity = Vector3.ZERO
 	_navigation_agent.target_position = global_position
 
@@ -345,6 +578,10 @@ func _on_tuning_value_changed(key: String, _new_value: Variant) -> void:
 		GAMBIT_TICK_INTERVAL_KEY:
 			_gambit_tick_interval = TuningRegistry.get_float(GAMBIT_TICK_INTERVAL_KEY)
 			_start_gambit_timer()
+		FOLLOW_DISTANCE_KEY:
+			_follow_distance = TuningRegistry.get_float(FOLLOW_DISTANCE_KEY)
+		FORMATION_SPACING_KEY:
+			_formation_spacing = TuningRegistry.get_float(FORMATION_SPACING_KEY)
 		SHOW_DETECTION_RINGS_KEY:
 			_show_detection_rings = TuningRegistry.get_bool(SHOW_DETECTION_RINGS_KEY)
 			_apply_detection_ring()

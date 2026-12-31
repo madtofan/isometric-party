@@ -20,6 +20,12 @@ const ACTIVE_BORDER_COLOR: Color = Color(1.0, 0.84, 0.35, 1.0)
 const INACTIVE_BORDER_COLOR: Color = Color(0.16, 0.2, 0.28, 0.95)
 const HINT_COLOR: Color = Color(0.82, 0.88, 0.96, 0.95)
 const BADGE_BG_COLOR: Color = Color(0.05, 0.07, 0.1, 0.92)
+const EXPLORATION_BG_COLOR: Color = Color(0.08, 0.28, 0.2, 0.95)
+const EXPLORATION_BORDER_COLOR: Color = Color(0.35, 0.85, 0.58, 1.0)
+const EXPLORATION_TEXT_COLOR: Color = Color(0.8, 1.0, 0.88, 1.0)
+const COMBAT_BG_COLOR: Color = Color(0.38, 0.1, 0.09, 0.96)
+const COMBAT_BORDER_COLOR: Color = Color(1.0, 0.45, 0.35, 1.0)
+const COMBAT_TEXT_COLOR: Color = Color(1.0, 0.88, 0.84, 1.0)
 
 var _active_index: int = 0
 var _party_manager: PartyManager = null
@@ -28,6 +34,7 @@ var _badges: Array[Label] = []
 
 @onready var _hud_root: Control = %HUDRoot
 @onready var _bottom_bar: PanelContainer = %BottomBar
+@onready var _mode_badge: Label = %ModeBadge
 @onready var _prev_badge: Label = %PrevBadge
 @onready var _next_badge: Label = %NextBadge
 @onready var _hint_label: Label = %HintLabel
@@ -98,6 +105,16 @@ func get_hint_text() -> String:
 	return _hint_label.text
 
 
+## Returns the current party mode badge text ("EXPLORATION" or "COMBAT").
+func get_mode_badge_text() -> String:
+	return _mode_badge.text
+
+
+## Returns the party mode status badge label.
+func get_mode_badge() -> Label:
+	return _mode_badge
+
+
 func _connect_slots() -> void:
 	for index: int in _slot_buttons.size():
 		var button: Button = _slot_buttons[index]
@@ -121,6 +138,11 @@ func _connect_party_manager() -> void:
 		_active_index = maxi(_party_manager.get_active_index(), 0)
 		if not _party_manager.active_unit_changed.is_connected(_on_active_unit_changed):
 			_party_manager.active_unit_changed.connect(_on_active_unit_changed)
+		if not _party_manager.party_mode_changed.is_connected(_on_party_mode_changed):
+			_party_manager.party_mode_changed.connect(_on_party_mode_changed)
+		_update_mode_badge(_party_manager.get_party_mode())
+	else:
+		_update_mode_badge(PartyManager.PartyMode.EXPLORATION)
 
 
 func _on_slot_pressed(index: int) -> void:
@@ -137,6 +159,34 @@ func _on_active_unit_changed(index: int) -> void:
 
 func _on_input_mode_changed(_mode: int) -> void:
 	_update_badges()
+
+
+func _on_party_mode_changed(mode: PartyManager.PartyMode) -> void:
+	_update_mode_badge(mode)
+
+
+func _update_mode_badge(mode: PartyManager.PartyMode) -> void:
+	var is_combat: bool = mode == PartyManager.PartyMode.COMBAT
+	_mode_badge.text = "COMBAT" if is_combat else "EXPLORATION"
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = COMBAT_BG_COLOR if is_combat else EXPLORATION_BG_COLOR
+	style.border_color = COMBAT_BORDER_COLOR if is_combat else EXPLORATION_BORDER_COLOR
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.corner_radius_top_left = 12
+	style.corner_radius_top_right = 12
+	style.corner_radius_bottom_left = 12
+	style.corner_radius_bottom_right = 12
+	style.content_margin_left = 16.0
+	style.content_margin_right = 16.0
+	style.content_margin_top = 3.0
+	style.content_margin_bottom = 3.0
+	_mode_badge.add_theme_stylebox_override("normal", style)
+	_mode_badge.add_theme_color_override(
+		"font_color", COMBAT_TEXT_COLOR if is_combat else EXPLORATION_TEXT_COLOR
+	)
 
 
 func _refresh_active_slot() -> void:
@@ -193,6 +243,10 @@ func _apply_static_style() -> void:
 	_bottom_bar.add_theme_stylebox_override("panel", panel_style)
 	_hint_label.add_theme_color_override("font_color", HINT_COLOR)
 	_hint_label.add_theme_font_size_override("font_size", 12)
+	_mode_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mode_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mode_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_mode_badge.add_theme_font_size_override("font_size", 13)
 	var badge_style: StyleBoxFlat = StyleBoxFlat.new()
 	badge_style.bg_color = BADGE_BG_COLOR
 	badge_style.border_color = PANEL_BORDER_COLOR

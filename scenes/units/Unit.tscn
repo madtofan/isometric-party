@@ -25,6 +25,17 @@ outer_radius = 0.7
 rings = 48
 ring_segments = 16
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e3b5r"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.3, 0.9, 0.55, 0.32)
+
+[sub_resource type="TorusMesh" id="TorusMesh_gocqw"]
+inner_radius = 0.97
+rings = 96
+ring_segments = 8
+
 [node name="Unit" type="CharacterBody3D" unique_id=138853527]
 collision_layer = 2
 script = ExtResource("1_e3b5r")
@@ -54,3 +65,11 @@ target_desired_distance = 0.15
 path_height_offset = 0.5
 height = 1.8
 radius = 0.4
+
+[node name="DetectionRing" type="MeshInstance3D" parent="." unique_id=1320665322]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_e3b5r")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_gocqw")

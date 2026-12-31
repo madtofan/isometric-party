@@ -11,6 +11,7 @@ var _units: Array[Unit] = []
 
 
 func before_each() -> void:
+	TuningRegistry.reset_to_defaults()
 	_main = MAIN_SCENE.instantiate() as PartyManager
 	add_child_autofree(_main)
 	_units.clear()

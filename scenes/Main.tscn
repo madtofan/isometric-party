@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cchj4aymbaw1k" path="res://scripts/party_manager.gd" id="1_elqb8"]
 [ext_resource type="PackedScene" uid="uid://cnhf28khiaxpk" path="res://scenes/units/Unit.tscn" id="2_rvslj"]
+[ext_resource type="PackedScene" uid="uid://evle2pj586ku" path="res://scenes/ui/TuningDashboard.tscn" id="3_0bbpv"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rvslj"]
 sky_top_color = Color(0.2, 0.3, 0.44, 1)
@@ -86,3 +87,5 @@ body_color = Color(0.3, 0.8, 0.42, 1)
 [node name="Unit4" parent="Units" unique_id=134674113 instance=ExtResource("2_rvslj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, 2)
 body_color = Color(0.66, 0.42, 0.92, 1)
+
+[node name="TuningDashboard" parent="." unique_id=1826440981 instance=ExtResource("3_0bbpv")]
